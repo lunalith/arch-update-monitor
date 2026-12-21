@@ -1,0 +1,11 @@
+[Unit]
+Description=Codzienna automatyczna aktualizacja systemu (13:00–13:45, nadrabia po przerwie)
+
+[Timer]
+OnCalendar=*-*-* 13:00:00
+RandomizedDelaySec=45min
+Persistent=true
+Unit=arch-auto-update.service
+
+[Install]
+WantedBy=timers.target

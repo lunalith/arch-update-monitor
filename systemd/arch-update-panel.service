@@ -1,0 +1,15 @@
+[Unit]
+Description=Aktualizacja oficjalnych repozytoriów z panelu Plasma
+ConditionPathExists=/var/lib/arch-auto-update/panel-pacman.log
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/arch-auto-update.conf
+StateDirectory=arch-auto-update
+StateDirectoryMode=0755
+UMask=0077
+ExecStartPre=/usr/bin/truncate --size=0 /var/lib/arch-auto-update/panel-pacman.log
+ExecStart=/usr/local/bin/arch_auto_update.sh --panel-pacman
+TimeoutStartSec=2h
+StandardOutput=append:/var/lib/arch-auto-update/panel-pacman.log
+StandardError=inherit

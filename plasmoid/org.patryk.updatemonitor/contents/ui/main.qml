@@ -1,0 +1,233 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasmoid
+import org.kde.plasma.plasma5support as Plasma5Support
+
+PlasmoidItem {
+    id: root
+
+    readonly property string helper: "/usr/bin/python3 " + quote(decodeURIComponent(
+        Qt.resolvedUrl("../code/arch_update_check.py").toString().replace(/^file:\/\//, "")))
+    readonly property string timerUnit: "arch-auto-update.timer"
+    readonly property var categories: [
+        { key: "official", label: i18n("Repozytoria") },
+        { key: "aur", label: i18n("AUR") },
+        { key: "flatpak_system", label: i18n("Flatpak: system") },
+        { key: "flatpak_user", label: i18n("Flatpak: użytkownik") }
+    ]
+    readonly property url updateIcon: Qt.resolvedUrl("../images/update.svg")
+    readonly property url refreshIcon: Qt.resolvedUrl("../images/refresh.svg")
+    readonly property url warningIcon: Qt.resolvedUrl("../images/warning.svg")
+    readonly property url logIcon: Qt.resolvedUrl("../images/log.svg")
+    readonly property url statusIcon: updating || checking ? refreshIcon : attention ? warningIcon : updateIcon
+    readonly property color accent: Kirigami.Theme.focusColor
+    readonly property color accentText: luminance(accent) > 0.179 ? "black" : "white"
+
+    property var sources: ({})
+    property var systemState: ({})
+    property bool checking: false
+    property bool checked: false
+    property bool recheck: false
+    property bool toggling: false
+    property bool panelPending: false
+    property string checkError: ""
+    property string statusError: ""
+    property string actionError: ""
+
+    readonly property int refreshMinutes: Math.max(5, plasmoid.configuration["refreshMinutes"] || 60)
+    readonly property bool dimWhenCurrent: plasmoid.configuration["hideWhenZero"] === true
+    readonly property var panelRun: systemState.panel || ({})
+    readonly property bool updating: panelPending || !!systemState.phase
+    readonly property bool reboot: systemState.reboot === true
+    readonly property bool automatic: systemState.automatic === true
+    readonly property bool canToggle: systemState.installed === true && !statusError && !toggling
+    readonly property var last: systemState.last || ({})
+    readonly property int totalCount: categories.reduce((sum, item) => sum + items(item.key).length, 0)
+    readonly property bool hasAvailableUpdates: !checkError
+        && categories.some(item => sources[item.key]?.state === "ok" && items(item.key).length > 0)
+    readonly property bool incomplete: !!checkError || categories.some(item => sources[item.key]?.state === "error")
+    readonly property bool attention: incomplete || !!statusError || !!actionError || reboot
+                                     || last.state === "failed" || last.state === "warning"
+    readonly property string phaseText: {
+        switch (systemState.phase) {
+        case "starting": return i18n("Uruchamianie automatu")
+        case "waiting": return i18n("Oczekiwanie na bazę pacmana")
+        case "snapshot": return i18n("Tworzenie kopii Timeshift")
+        case "official": return i18n("Aktualizowanie oficjalnych repozytoriów")
+        case "flatpak": return i18n("Aktualizowanie Flatpak")
+        case "report": return i18n("Zapisywanie podsumowania")
+        case "manual": return panelPending || panelRun.state === "running"
+            ? i18n("Aktualizacja z panelu") : i18n("Ręczna aktualizacja w terminalu")
+        case "transaction": return i18n("Baza pacmana zablokowana (db.lck)")
+        case "build": return i18n("Budowanie pakietów")
+        default: return panelPending ? i18n("Uruchamianie aktualizacji…") : ""
+        }
+    }
+
+    toolTipMainText: updating ? phaseText
+        : checking ? i18n("Sprawdzanie aktualizacji…")
+        : incomplete ? i18n("Nie udało się sprawdzić wszystkich źródeł")
+        : !checked ? i18n("Aktualizacje systemu")
+        : totalCount > 0 ? i18n("Dostępne aktualizacje: %1", totalCount)
+        : i18n("Nie znaleziono aktualizacji")
+    toolTipSubText: reboot ? i18n("Zalecany restart: zmieniło się jądro.")
+        : automatic ? i18n("Automat: pacman i Flatpak") : i18n("Instalacja ręczna")
+
+    compactRepresentation: CompactRepresentation { monitor: root }
+    fullRepresentation: FullRepresentation { monitor: root }
+
+    function tint(color, opacity) {
+        return Qt.rgba(color.r, color.g, color.b, opacity);
+    }
+
+    function luminance(color) {
+        const linear = channel => channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+        return 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b);
+    }
+
+    function quote(value) {
+        return "'" + value.replace(/'/g, "'\\''") + "'";
+    }
+
+    function items(key) {
+        return sources[key]?.items || [];
+    }
+
+    function timeText(epoch) {
+        return epoch ? Qt.formatDateTime(new Date(epoch * 1000), "dd.MM.yyyy HH:mm") : "";
+    }
+
+    function refresh() {
+        if (checking || updating)
+            return;
+        checking = true;
+        checkSource.connectSource(helper + " --check");
+    }
+
+    function refreshStatus() {
+        statusSource.connectSource(helper + " --status");
+    }
+
+    function payload(data) {
+        if (data["exit code"] !== 0)
+            throw new Error((data["stderr"] || "").trim() || i18n("Kod wyjścia: %1", data["exit code"]));
+        return JSON.parse(data["stdout"] || "");
+    }
+
+    function runUpdate(kind, target) {
+        actionError = "";
+        actions.connectSource("/usr/bin/konsole --separate --hold -e " + helper
+            + " --update " + quote(kind) + (target ? " " + quote(target) : ""));
+    }
+
+    function runPanelUpdate(kind, target) {
+        actionError = "";
+        panelPending = true;
+        actions.connectSource(helper + " --panel-update " + quote(kind) + (target ? " " + quote(target) : ""));
+        refreshStatus();
+    }
+
+    function showLog() {
+        actionError = "";
+        actions.connectSource("/usr/bin/konsole --separate --hold -e /usr/bin/journalctl -u arch-auto-update.service -n 200 --no-pager");
+    }
+
+    function setAutomatic(enabled) {
+        if (!canToggle)
+            return;
+        actionError = "";
+        toggling = true;
+        actions.connectSource("/usr/bin/pkexec /usr/bin/systemctl "
+            + (enabled ? "enable" : "disable") + " --now " + timerUnit);
+    }
+
+    Plasma5Support.DataSource {
+        id: statusSource
+        engine: "executable"
+        onNewData: (name, data) => {
+            disconnectSource(name);
+            const wasUpdating = root.updating;
+            const previousFinish = root.last.finished || 0;
+            try {
+                const state = root.payload(data);
+                root.systemState = state;
+                root.statusError = state.errors.join("\n");
+            } catch (error) {
+                root.statusError = error.message;
+            }
+            if (!root.updating && (wasUpdating || (root.last.finished || 0) > previousFinish) && root.checking)
+                root.recheck = true;
+            else if (!root.updating && (!root.checked || wasUpdating || (root.last.finished || 0) > previousFinish))
+                root.refresh();
+        }
+    }
+
+    Plasma5Support.DataSource {
+        id: checkSource
+        engine: "executable"
+        onNewData: (name, data) => {
+            disconnectSource(name);
+            try {
+                const incoming = root.payload(data).sources;
+                const next = {};
+                for (const item of root.categories) {
+                    const entry = incoming[item.key];
+                    if (entry.state === "error") {
+                        entry.items = root.items(item.key);
+                        entry.checked = root.sources[item.key]?.checked || 0;
+                    }
+                    next[item.key] = entry;
+                }
+                root.sources = next;
+                root.checkError = "";
+            } catch (error) {
+                root.checkError = error.message;
+            }
+            root.checked = true;
+            root.checking = false;
+            if (root.recheck) {
+                root.recheck = false;
+                root.refresh();
+            }
+        }
+    }
+
+    Plasma5Support.DataSource {
+        id: actions
+        engine: "executable"
+        onNewData: (name, data) => {
+            disconnectSource(name);
+            const policy = name.startsWith("/usr/bin/pkexec ");
+            const panel = name.includes(" --panel-update ");
+            if (panel)
+                root.panelPending = false;
+            if (policy)
+                root.toggling = false;
+            if (data["exit code"] !== 0 && (!panel || (data["stderr"] || "").trim())) {
+                root.actionError = policy && (data["exit code"] === 126 || data["exit code"] === 127)
+                    ? i18n("Nie potwierdzono operacji lub odmówiono dostępu.")
+                    : (data["stderr"] || "").trim() || i18n("Polecenie nie powiodło się (kod %1).", data["exit code"]);
+            }
+            root.refreshStatus();
+            if (!policy)
+                root.refresh();
+        }
+    }
+
+    Timer {
+        interval: root.panelPending || root.panelRun.state === "running" ? 1000
+                  : root.expanded || root.updating ? 4000 : 15000
+        running: true
+        repeat: true
+        onTriggered: root.refreshStatus()
+    }
+    Timer {
+        interval: root.refreshMinutes * 60000
+        running: true
+        repeat: true
+        onTriggered: root.refresh()
+    }
+    onExpandedChanged: if (expanded) refreshStatus()
+    Component.onCompleted: refreshStatus()
+}

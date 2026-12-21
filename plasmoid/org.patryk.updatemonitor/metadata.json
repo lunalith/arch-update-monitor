@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Patryk"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Ręczne aktualizacje pacmana, AUR i Flatpak; opcjonalny harmonogram systemowy",
+        "Icon": "system-software-update",
+        "Id": "org.patryk.updatemonitor",
+        "License": "GPL-3.0-or-later",
+        "Name": "Aktualizacje systemu",
+        "Version": "2.2"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

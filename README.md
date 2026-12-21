@@ -1,0 +1,84 @@
+# Aktualizacje systemu — Arch Linux, Plasma 6
+
+Tryb domyślny: **aktualizacje ręczne z panelu**. Widżet sprawdza aktualizacje
+oficjalnych repozytoriów, AUR oraz Flatpaków systemowych i użytkownika.
+Nie traktuje błędów sprawdzania jako pustych list.
+
+## Instalacja z ZIP
+
+Rozpakuj ZIP i w terminalu przejdź do wypakowanego katalogu `arch-update-monitor-*`.
+Zaloguj się na konto, na którym używasz Plasma, a następnie uruchom:
+
+```bash
+bash install.sh
+```
+
+To instaluje widżet bez `sudo`. Dodaj „Aktualizacje systemu” z listy widżetów
+Plasma. Wymagania: **Arch Linux, Plasma 6**, pakiety `python`, `pacman-contrib`
+i `konsole`. Do aktualizacji pacmana i AUR z widżetu jest też potrzebny
+zainstalowany i skonfigurowany Timeshift. `paru` i Flatpak są opcjonalne.
+
+Jeśli chcesz **uruchamiać pacmana w panelu z systemowym oknem autoryzacji lub
+korzystać z opcjonalnego automatu**, wymagane są `jq` i działający Timeshift.
+Z konta użytkownika Plasma uruchom:
+
+```bash
+bash install.sh --with-system
+```
+
+Wariant poprosi o `sudo`, zainstaluje usługę i przypisze ją do konta
+wywołującego `sudo`. Nie modyfikuje `sudoers`, nie wykonuje aktualizacji i nie
+włącza nowego timera. Jeżeli wykryje starszą regułę `99-pacman-paru`, przerwie
+instalację części systemowej i pozostawi rozstrzygnięcie administratorowi.
+
+Gdy Plasma po aktualizacji widżetu nadal pokazuje stary wygląd, wyloguj się
+i zaloguj ponownie albo wykonaj `systemctl --user restart plasma-plasmashell.service`.
+ZIP nie aktualizuje samego widżetu: nową wersję można wgrać ponownie tym samym
+poleceniem z nowszego archiwum. GitHub nie jest wymagany.
+
+## Ręcznie
+
+- **Aktualizuj wszystko**: pacman i Flatpak w panelu albo pełny przebieg z
+  przeglądem AUR w Konsole.
+- **Aktualizuj źródło**: uruchamia wybraną grupę. Oficjalnych aktualizacji nie
+  wybiera się pojedynczo, bo Arch nie wspiera częściowych aktualizacji.
+- **Przycisk w wierszu AUR lub Flatpak**: aktualizuje tylko wybrany pakiet w tym
+  źródle. Przy AUR najpierw wykonywany jest pełny `pacman -Syu`.
+
+Flatpak pokazuje przebieg w panelu. Jeśli zainstalowano część systemową, można
+także uruchomić pacmana w panelu: po potwierdzeniu zakresu systemowe okno KDE
+autoryzuje usługę Timeshift → pacman, a panel pokazuje log na żywo. Ten tryb nie
+zbiera haseł ani nie odpowiada interaktywnie na pytania. Wybierz Konsole, aby
+przejrzeć AUR, odpowiadać na pytania pacmana albo uruchomić wszystko razem z AUR.
+Instalator nie dodaje wyjątków bez hasła. Brak kopii Timeshift zatrzymuje
+przebieg przed pacmanem. Skrypt nie usuwa osieroconych pakietów, nie scala
+plików `.pacnew` i nie restartuje systemu.
+
+## Opcjonalny automat
+
+W panelu wybierz **Włącz…** i potwierdź autoryzację systemową. Timer uruchamia
+pełny `pacman -Syu` i obie instalacje Flatpak codziennie od 13:00 do 13:45.
+**AUR zawsze zostaje ręczny.** Timer może nadrobić zaległy termin po włączeniu.
+Wyłączenie harmonogramu nie przerywa już rozpoczętej aktualizacji. Wynik i aktualny
+etap pokazuje widżet; pełne szczegóły są w dzienniku.
+
+```bash
+systemctl list-timers arch-auto-update.timer
+journalctl -u arch-auto-update.service -n 200
+/usr/local/bin/arch_update_check.sh --status
+sudo pacdiff
+```
+
+Odinstalowanie usługi: `sudo bash install.sh --uninstall`. Odinstalowanie widżetu:
+`kpackagetool6 -t Plasma/Applet -r org.patryk.updatemonitor` jako użytkownik.
+
+Licencja widżetu: GPL-3.0-or-later; jej pełny tekst jest dołączony do ZIP-a
+jako `LICENSE.txt`.
+
+## Budowanie wydania
+
+Zaktualizuj pole `KPlugin.Version` w `metadata.json` widżetu, a następnie
+uruchom `python3 build_zip.py`. Gotowy ZIP pojawi się w `dist/`. Na GitHubie
+można dodać ten plik do wydania (Release), zamiast wysyłać automatyczny ZIP
+z kodem źródłowym. Wydanie ułatwia pobranie kolejnej wersji, ale nie powoduje
+samoczynnej aktualizacji widżetu na komputerze.
