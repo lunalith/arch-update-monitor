@@ -39,7 +39,7 @@ usage() {
 
 (( $# <= 1 )) || die "Podaj jeden tryb. Dostępne opcje: bash install.sh --help." 2
 case "$action" in
-    --help|-h) usage; exit ;;
+    --help|-h) heading "Opcje instalatora"; printf '\n'; usage; exit ;;
     --widget|--with-system|--new-widget|--system|--uninstall) ;;
     *) die "Nieznany tryb: $action. Dostępne opcje: bash install.sh --help." 2 ;;
 esac

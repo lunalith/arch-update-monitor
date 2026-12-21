@@ -81,6 +81,11 @@ Instalator nie dodaje wyjątków bez hasła. Brak kopii Timeshift zatrzymuje
 przebieg przed pacmanem. Skrypt nie usuwa osieroconych pakietów, nie scala
 plików `.pacnew` i nie restartuje systemu.
 
+W Konsole widzisz kolejne etapy i ich wyniki. Pytania oraz komunikaty
+menedżerów pakietów pozostają w oryginalnej formie. Przycisk **Dziennik**
+otwiera ostatnie wpisy automatu. Aby wyłączyć kolory interfejsu w terminalu,
+ustaw `NO_COLOR=1`; przekierowane wyjście nie zawiera kolorów interfejsu.
+
 ## Opcjonalny automat
 
 W panelu wybierz **Włącz…** i potwierdź autoryzację systemową. Timer uruchamia

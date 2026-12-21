@@ -164,7 +164,7 @@ PlasmoidItem {
 
     function showLog() {
         actionError = "";
-        actions.connectSource("/usr/bin/konsole --separate --hold -e /usr/bin/journalctl -u arch-auto-update.service -n 200 --no-pager");
+        actions.connectSource("/usr/bin/konsole --separate --hold -e " + helper + " --journal");
     }
 
     function setAutomatic(enabled) {
