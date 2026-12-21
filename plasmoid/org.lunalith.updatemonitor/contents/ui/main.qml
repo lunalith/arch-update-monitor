@@ -60,6 +60,7 @@ PlasmoidItem {
     property string statusError: ""
     property string actionError: ""
     property bool widgetBusy: false
+    property bool widgetRestarting: false
     property var widgetRelease: ({})
     property string widgetError: ""
 
@@ -185,6 +186,27 @@ PlasmoidItem {
         widgetBusy = true;
         widgetError = "";
         widgetSource.connectSource(widgetHelper + (apply ? " --apply" : ""));
+    }
+
+    function restartPlasma() {
+        if (widgetRelease.state !== "installed" || widgetBusy || widgetRestarting || updating)
+            return;
+        widgetError = "";
+        widgetRestarting = true;
+        restartSource.connectSource("/usr/bin/systemctl --user --no-block restart plasma-plasmashell.service");
+    }
+
+    Plasma5Support.DataSource {
+        id: restartSource
+        engine: "executable"
+        onNewData: (name, data) => {
+            disconnectSource(name);
+            if (data["exit code"] !== 0) {
+                root.widgetRestarting = false;
+                const detail = (data["stderr"] || "").trim() || i18n("Kod wyjścia: %1", data["exit code"]);
+                root.widgetError = i18n("Nie udało się uruchomić ponownie Plasmy: %1", detail);
+            }
+        }
     }
 
     Plasma5Support.DataSource {

@@ -32,9 +32,14 @@ bash install.sh --with-system
 ```
 
 Wariant poprosi o `sudo`, zainstaluje usługę i przypisze ją do konta
-wywołującego `sudo`. Nie modyfikuje `sudoers`, nie wykonuje aktualizacji i nie
-włącza nowego timera. Jeżeli wykryje starszą regułę `99-pacman-paru`, przerwie
-instalację części systemowej i pozostawi rozstrzygnięcie administratorowi.
+wywołującego `sudo`. Jeśli brakuje `jq`, w terminalu zaproponuje instalację
+przez `pacman -S --needed jq`, bez odświeżania baz i bez aktualizacji systemu.
+Zwykła instalacja widżetu nie wymaga `jq`. Jeśli pacman nie może pobrać pakietu
+z aktualnie używanej bazy, wykonaj osobno pełną aktualizację z `jq` poleceniem
+`sudo pacman -Syu --needed jq` i ponów instalację usług.
+
+Instalator nie modyfikuje `sudoers` i nie włącza harmonogramu. Jeżeli wykryje
+starszą regułę `99-pacman-paru`, przerwie instalację części systemowej.
 
 Gdy Plasma po aktualizacji widżetu nadal pokazuje stary wygląd, wyloguj się
 i zaloguj ponownie albo wykonaj `systemctl --user restart plasma-plasmashell.service`.
@@ -50,8 +55,11 @@ przy uruchomieniu i co 12 godzin, kiedy działa Plasma. Można też ręcznie kli
 Widżet pobiera ZIP z repozytorium `kurzejapatryk/arch-update-monitor`, weryfikuje
 rozmiar i sumę SHA-256 z GitHub Releases, a następnie instaluje tylko pliki
 widżetu w katalogu użytkownika. Nie uruchamia pobranego `install.sh`, nie
-wymaga `sudo` i nie modyfikuje usług systemowych. Po aktualizacji wyloguj się
-i zaloguj ponownie albo uruchom ponownie Plasmę, żeby wczytać nową wersję.
+wymaga `sudo` i nie modyfikuje usług systemowych. Po udanej instalacji użyj
+przycisku **Zresetuj Plasmę**, żeby wczytać nową wersję bez wylogowania. Panel
+i pulpit na chwilę znikną, ale otwarte aplikacje pozostaną uruchomione. Jeśli
+starsza wersja widżetu nie pokazuje przycisku, użyj polecenia restartu podanego
+w sekcji instalacji.
 
 ## Ręcznie
 
