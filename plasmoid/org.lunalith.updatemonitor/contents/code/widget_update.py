@@ -19,7 +19,7 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile
 from arch_update_check import PANEL_UNIT, UNIT, manual_lock, unit_properties
 
 
-APPLET = "org.patryk.updatemonitor"
+APPLETS = {"org.lunalith.updatemonitor", "org.patryk.updatemonitor"}
 REPO = "kurzejapatryk/arch-update-monitor"
 MAX_ZIP = 5 * 1024 * 1024
 MAX_CONTENTS = 15 * 1024 * 1024
@@ -55,7 +55,7 @@ def version_key(version):
 def installed_version(package):
     metadata = json.loads((package / "metadata.json").read_text(encoding="utf-8"))
     plugin = metadata["KPlugin"]
-    if plugin["Id"] != APPLET or metadata["KPackageStructure"] != "Plasma/Applet":
+    if package.name not in APPLETS or plugin["Id"] != package.name or metadata["KPackageStructure"] != "Plasma/Applet":
         raise ValueError("Paczka nie zawiera właściwego widżetu Plasma.")
     version_key(plugin["Version"])
     return plugin["Version"]
@@ -82,7 +82,7 @@ def latest_release(current):
 
 
 def extract_widget(data, folder, version, destination):
-    prefix = f"{folder}/plasmoid/{APPLET}/"
+    prefix = f"{folder}/plasmoid/{destination.name}/"
     seen = set()
     total = 0
     with ZipFile(io.BytesIO(data)) as archive:
@@ -129,7 +129,7 @@ def packages_busy():
 
 def install_package(package, staged, version, staging):
     backup_root = Path(mkdtemp(prefix=".update-monitor-backup-", dir=package.parent))
-    backup = backup_root / APPLET
+    backup = backup_root / package.name
     keep_backup = False
     try:
         shutil.copytree(package, backup, symlinks=True)
@@ -161,8 +161,8 @@ def update(package, apply):
     if os.geteuid() == 0:
         raise ValueError("Widżet aktualizuje się tylko na koncie użytkownika, bez sudo.")
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
-    expected = data_home / "plasma/plasmoids" / APPLET
-    if expected.is_symlink() or package != expected.resolve():
+    expected = data_home / "plasma/plasmoids" / package.name
+    if package.name not in APPLETS or expected.is_symlink() or package != expected.resolve():
         raise ValueError("Automatyczna aktualizacja jest dostępna tylko dla widżetu zainstalowanego w katalogu użytkownika.")
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     fd = os.open(runtime / "arch-update-widget.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -185,7 +185,7 @@ def update(package, apply):
             if not acquire(packages) or packages_busy():
                 return {"state": "deferred", "version": version}
             staging = Path(tmp)
-            staged = staging / APPLET
+            staged = staging / package.name
             extract_widget(payload, folder, version, staged)
             install_package(package, staged, version, staging)
         return {"state": "installed", "version": version}

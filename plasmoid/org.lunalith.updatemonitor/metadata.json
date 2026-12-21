@@ -2,16 +2,16 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Patryk"
+                "Name": "Lunalith"
             }
         ],
         "Category": "System Information",
         "Description": "Ręczne aktualizacje pacmana, AUR i Flatpak; opcjonalny harmonogram systemowy",
         "Icon": "system-software-update",
-        "Id": "org.patryk.updatemonitor",
+        "Id": "org.lunalith.updatemonitor",
         "License": "GPL-3.0-or-later",
         "Name": "Aktualizacje systemu",
-        "Version": "2.3"
+        "Version": "2.4"
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0",

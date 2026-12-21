@@ -3,7 +3,8 @@ set -euo pipefail
 export PATH=/usr/bin
 
 src=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-widget=org.patryk.updatemonitor
+widget=org.lunalith.updatemonitor
+legacy_widget=org.patryk.updatemonitor
 package="$src/plasmoid/$widget"
 service=arch-auto-update.service
 panel_service=arch-update-panel.service
@@ -27,13 +28,23 @@ if [[ $action != --uninstall ]] && ! grep -Fxq 'ID=arch' /etc/os-release; then
 fi
 
 case "$action" in
-    --widget|--with-system)
+    --widget|--with-system|--new-widget)
         (( EUID != 0 )) || { echo "Widżet instaluj jako użytkownik sesji KDE, bez sudo." >&2; exit 1; }
         need kpackagetool6 python3 checkupdates konsole
         (
             if [[ -n ${XDG_RUNTIME_DIR:-} ]]; then
                 exec 8>>"$XDG_RUNTIME_DIR/arch-update-widget.lock"
                 flock -n 8 || { echo "Inna instalacja widżetu już trwa." >&2; exit 1; }
+            fi
+            if [[ $action != --new-widget ]] &&
+                ! kpackagetool6 -t Plasma/Applet -s "$widget" >/dev/null 2>&1 &&
+                kpackagetool6 -t Plasma/Applet -s "$legacy_widget" >/dev/null 2>&1; then
+                widget=$legacy_widget
+                package="$src/plasmoid/$widget"
+                if [[ ! -f $package/metadata.json ]]; then
+                    echo "Aby zachować stary identyfikator, zbuduj i rozpakuj ZIP, a następnie uruchom jego instalator." >&2
+                    exit 1
+                fi
             fi
             if kpackagetool6 -t Plasma/Applet -s "$widget" >/dev/null 2>&1; then
                 kpackagetool6 -t Plasma/Applet -u "$package"
@@ -48,7 +59,7 @@ case "$action" in
         exit
         ;;
     --system|--uninstall) ;;
-    *) echo "Użycie: $0 [--widget | --with-system | --system | --uninstall]" >&2; exit 2 ;;
+    *) echo "Użycie: $0 [--widget | --with-system | --new-widget | --system | --uninstall]" >&2; exit 2 ;;
 esac
 (( EUID == 0 )) || { echo "Operacja systemowa wymaga sudo lub pkexec." >&2; exit 1; }
 

@@ -18,6 +18,11 @@ Plasma. Wymagania: **Arch Linux, Plasma 6**, pakiety `python`, `pacman-contrib`
 i `konsole`. Do aktualizacji pacmana i AUR z widżetu jest też potrzebny
 zainstalowany i skonfigurowany Timeshift. `paru` i Flatpak są opcjonalne.
 
+Nowe instalacje używają identyfikatora `org.lunalith.updatemonitor`. Jeśli masz
+już `org.patryk.updatemonitor`, instalator z ZIP-a i samoaktualizacja zachowują
+dotychczasową wtyczkę, jej położenie i ustawienia. Aby celowo dodać nową
+wtyczkę obok starej, użyj `bash install.sh --new-widget`; nie zmienia to panelu.
+
 Jeśli chcesz **uruchamiać pacmana w panelu z systemowym oknem autoryzacji lub
 korzystać z opcjonalnego automatu**, wymagane są `jq` i działający Timeshift.
 Z konta użytkownika Plasma uruchom:
@@ -82,7 +87,8 @@ sudo pacdiff
 ```
 
 Odinstalowanie usługi: `sudo bash install.sh --uninstall`. Odinstalowanie widżetu:
-`kpackagetool6 -t Plasma/Applet -r org.patryk.updatemonitor` jako użytkownik.
+`kpackagetool6 -t Plasma/Applet -r org.lunalith.updatemonitor` jako użytkownik
+(starsze instalacje: `org.patryk.updatemonitor`).
 
 Licencja widżetu: GPL-3.0-or-later; jej pełny tekst jest dołączony do ZIP-a
 jako `LICENSE.txt`.
@@ -92,5 +98,6 @@ jako `LICENSE.txt`.
 Zaktualizuj pole `KPlugin.Version` w `metadata.json` widżetu, a następnie
 uruchom `python3 build_zip.py`. Gotowy ZIP pojawi się w `dist/`. Na GitHubie
 można dodać ten plik do wydania (Release), zamiast wysyłać automatyczny ZIP
-z kodem źródłowym. Po opublikowaniu stabilnego wydania widżet wykryje je, jeśli
+z kodem źródłowym. Generator tworzy obie wersje identyfikatora z tych samych
+źródeł. Po opublikowaniu stabilnego wydania widżet wykryje je, jeśli
 użytkownik włączył aktualizacje z GitHuba lub sprawdzi je ręcznie.
