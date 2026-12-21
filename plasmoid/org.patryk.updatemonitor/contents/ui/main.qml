@@ -9,6 +9,8 @@ PlasmoidItem {
 
     readonly property string helper: "/usr/bin/python3 " + quote(decodeURIComponent(
         Qt.resolvedUrl("../code/arch_update_check.py").toString().replace(/^file:\/\//, "")))
+    readonly property string widgetHelper: "/usr/bin/python3 -B " + quote(decodeURIComponent(
+        Qt.resolvedUrl("../code/widget_update.py").toString().replace(/^file:\/\//, "")))
     readonly property string timerUnit: "arch-auto-update.timer"
     readonly property var categories: [
         { key: "official", label: i18n("Repozytoria") },
@@ -34,9 +36,13 @@ PlasmoidItem {
     property string checkError: ""
     property string statusError: ""
     property string actionError: ""
+    property bool widgetBusy: false
+    property var widgetRelease: ({})
+    property string widgetError: ""
 
     readonly property int refreshMinutes: Math.max(5, plasmoid.configuration["refreshMinutes"] || 60)
     readonly property bool dimWhenCurrent: plasmoid.configuration["hideWhenZero"] === true
+    readonly property bool autoWidgetUpdates: plasmoid.configuration["autoWidgetUpdates"] === true
     readonly property var panelRun: systemState.panel || ({})
     readonly property bool updating: panelPending || !!systemState.phase
     readonly property bool reboot: systemState.reboot === true
@@ -142,6 +148,34 @@ PlasmoidItem {
             + (enabled ? "enable" : "disable") + " --now " + timerUnit);
     }
 
+    function checkWidget(apply) {
+        if (widgetBusy || widgetRelease.state === "installed")
+            return;
+        if (updating && apply) {
+            widgetRelease = { state: "deferred", version: widgetRelease.version };
+            return;
+        }
+        widgetBusy = true;
+        widgetError = "";
+        widgetSource.connectSource(widgetHelper + (apply ? " --apply" : ""));
+    }
+
+    Plasma5Support.DataSource {
+        id: widgetSource
+        engine: "executable"
+        onNewData: (name, data) => {
+            disconnectSource(name);
+            root.widgetBusy = false;
+            try {
+                root.widgetRelease = root.payload(data);
+                if (root.autoWidgetUpdates && root.widgetRelease.state === "available")
+                    root.checkWidget(true);
+            } catch (error) {
+                root.widgetError = error.message;
+            }
+        }
+    }
+
     Plasma5Support.DataSource {
         id: statusSource
         engine: "executable"
@@ -227,6 +261,23 @@ PlasmoidItem {
         running: true
         repeat: true
         onTriggered: root.refresh()
+    }
+    Timer {
+        interval: 8000
+        running: root.autoWidgetUpdates
+        onTriggered: root.checkWidget(false)
+    }
+    Timer {
+        interval: 12 * 60 * 60 * 1000
+        running: root.autoWidgetUpdates
+        repeat: true
+        onTriggered: root.checkWidget(false)
+    }
+    Timer {
+        interval: 15 * 60 * 1000
+        running: root.autoWidgetUpdates && root.widgetRelease.state === "deferred"
+        repeat: true
+        onTriggered: root.checkWidget(false)
     }
     onExpandedChanged: if (expanded) refreshStatus()
     Component.onCompleted: refreshStatus()

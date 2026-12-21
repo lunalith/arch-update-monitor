@@ -33,8 +33,20 @@ instalację części systemowej i pozostawi rozstrzygnięcie administratorowi.
 
 Gdy Plasma po aktualizacji widżetu nadal pokazuje stary wygląd, wyloguj się
 i zaloguj ponownie albo wykonaj `systemctl --user restart plasma-plasmashell.service`.
-ZIP nie aktualizuje samego widżetu: nową wersję można wgrać ponownie tym samym
-poleceniem z nowszego archiwum. GitHub nie jest wymagany.
+Dla wersji 2.2 i starszych wgraj nowszy ZIP jednorazowo tym samym poleceniem.
+
+## Aktualizacje samego widżetu
+
+W **Konfiguruj → Ogólne** włącz **Automatycznie aktualizuj sam widżet z GitHuba**.
+Domyślnie przełącznik jest wyłączony. Po włączeniu widżet sprawdza stabilne wydania
+przy uruchomieniu i co 12 godzin, kiedy działa Plasma. Można też ręcznie kliknąć
+**Sprawdź widżet** w rozwijanym panelu.
+
+Widżet pobiera ZIP z repozytorium `kurzejapatryk/arch-update-monitor`, weryfikuje
+rozmiar i sumę SHA-256 z GitHub Releases, a następnie instaluje tylko pliki
+widżetu w katalogu użytkownika. Nie uruchamia pobranego `install.sh`, nie
+wymaga `sudo` i nie modyfikuje usług systemowych. Po aktualizacji wyloguj się
+i zaloguj ponownie albo uruchom ponownie Plasmę, żeby wczytać nową wersję.
 
 ## Ręcznie
 
@@ -80,5 +92,5 @@ jako `LICENSE.txt`.
 Zaktualizuj pole `KPlugin.Version` w `metadata.json` widżetu, a następnie
 uruchom `python3 build_zip.py`. Gotowy ZIP pojawi się w `dist/`. Na GitHubie
 można dodać ten plik do wydania (Release), zamiast wysyłać automatyczny ZIP
-z kodem źródłowym. Wydanie ułatwia pobranie kolejnej wersji, ale nie powoduje
-samoczynnej aktualizacji widżetu na komputerze.
+z kodem źródłowym. Po opublikowaniu stabilnego wydania widżet wykryje je, jeśli
+użytkownik włączył aktualizacje z GitHuba lub sprawdzi je ręcznie.

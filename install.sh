@@ -30,11 +30,17 @@ case "$action" in
     --widget|--with-system)
         (( EUID != 0 )) || { echo "Widżet instaluj jako użytkownik sesji KDE, bez sudo." >&2; exit 1; }
         need kpackagetool6 python3 checkupdates konsole
-        if kpackagetool6 -t Plasma/Applet -s "$widget" >/dev/null 2>&1; then
-            kpackagetool6 -t Plasma/Applet -u "$package"
-        else
-            kpackagetool6 -t Plasma/Applet -i "$package"
-        fi
+        (
+            if [[ -n ${XDG_RUNTIME_DIR:-} ]]; then
+                exec 8>>"$XDG_RUNTIME_DIR/arch-update-widget.lock"
+                flock -n 8 || { echo "Inna instalacja widżetu już trwa." >&2; exit 1; }
+            fi
+            if kpackagetool6 -t Plasma/Applet -s "$widget" >/dev/null 2>&1; then
+                kpackagetool6 -t Plasma/Applet -u "$package"
+            else
+                kpackagetool6 -t Plasma/Applet -i "$package"
+            fi
+        )
         if [[ $action == --with-system ]]; then
             need sudo
             sudo -- /usr/bin/bash "$src/install.sh" --system

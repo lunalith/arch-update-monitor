@@ -7,6 +7,7 @@ Kirigami.FormLayout {
 
     property alias cfg_refreshMinutes: refreshSpin.value
     property alias cfg_hideWhenZero: hideSwitch.checked
+    property alias cfg_autoWidgetUpdates: widgetUpdates.checked
 
     QQC2.SpinBox {
         id: refreshSpin
@@ -21,4 +22,9 @@ Kirigami.FormLayout {
         text: i18n("Przygasz ikonę, gdy brak aktualizacji")
     }
 
+    QQC2.CheckBox {
+        id: widgetUpdates
+        text: i18n("Automatycznie aktualizuj sam widżet z GitHuba")
+        Kirigami.FormData.label: i18n("Aktualizacje widżetu:")
+    }
 }

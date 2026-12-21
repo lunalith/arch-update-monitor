@@ -36,7 +36,7 @@ Item {
     Layout.minimumWidth: Kirigami.Units.gridUnit * 24
     Layout.minimumHeight: Kirigami.Units.gridUnit * 25
     Layout.preferredWidth: Kirigami.Units.gridUnit * 28
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 33
+    Layout.preferredHeight: Kirigami.Units.gridUnit * 35
 
     FontMetrics {
         id: tabCaptionMetrics
@@ -437,7 +437,7 @@ Item {
                     Layout.fillWidth: true
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
-                        text: i18n("Automatyczne aktualizacje")
+                        text: i18n("Automatyczne aktualizacje systemu")
                         font.bold: true
                     }
                     Rectangle {
@@ -465,6 +465,7 @@ Item {
                         }
                     }
                 }
+
                 PlasmaComponents.Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -498,6 +499,11 @@ Item {
                     font: Kirigami.Theme.smallFont
                 }
             }
+        }
+
+        WidgetReleaseRow {
+            Layout.fillWidth: true
+            monitor: page.monitor
         }
     }
 }

@@ -13,7 +13,7 @@ WIDGET = ROOT / "plasmoid/org.patryk.updatemonitor"
 def build():
     metadata = WIDGET / "metadata.json"
     version = json.loads(metadata.read_text(encoding="utf-8"))["KPlugin"]["Version"]
-    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
+    if not re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,2}", version):
         raise SystemExit(f"Nieprawidłowa wersja widżetu: {version}")
     folder = f"arch-update-monitor-{version}"
     files = [ROOT / name for name in (
