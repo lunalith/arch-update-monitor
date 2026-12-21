@@ -13,7 +13,7 @@ Item {
     property bool showOutput: monitor.panelPending || monitor.panelRun.state === "running"
     property string pendingUpdate: ""
     readonly property var category: monitor.categories[Math.max(0, tabs.currentIndex)]
-    readonly property var sourceData: monitor.sources[category.key] || ({})
+    readonly property var sourceData: monitor.source(category.key)
     readonly property var packages: monitor.items(category.key)
     readonly property color accent: monitor.accent
     readonly property color surface: Qt.tint(Kirigami.Theme.backgroundColor, monitor.tint(Kirigami.Theme.textColor, 0.045))
@@ -37,11 +37,6 @@ Item {
     Layout.minimumHeight: Kirigami.Units.gridUnit * 25
     Layout.preferredWidth: Kirigami.Units.gridUnit * 28
     Layout.preferredHeight: Kirigami.Units.gridUnit * 35
-
-    FontMetrics {
-        id: tabCaptionMetrics
-        font: Kirigami.Theme.smallFont
-    }
 
     function chooseUpdate(kind, target) {
         if (kind === "aur" || ((kind === "official" || kind === "all") && !monitor.systemState.panel_supported)) {
@@ -157,22 +152,33 @@ Item {
         QQC2.TabBar {
             id: tabs
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
+            implicitWidth: 0
+            padding: 0
+            spacing: Kirigami.Units.largeSpacing
             background: Item {}
+
+            contentItem: ListView {
+                implicitHeight: currentItem?.implicitHeight || 0
+                model: tabs.contentModel
+                currentIndex: tabs.currentIndex
+                orientation: ListView.Horizontal
+                spacing: tabs.spacing
+                interactive: false
+            }
 
             Repeater {
                 model: page.monitor.categories
                 delegate: QQC2.TabButton {
                     id: tab
                     required property var modelData
-                    readonly property var source: page.monitor.sources[modelData.key]
+                    readonly property var source: page.monitor.source(modelData.key)
                     readonly property int count: page.monitor.items(modelData.key).length
                     readonly property string countText: source?.state === "ok" ? String(count) : source?.state === "error" ? (count ? i18n("%1*", count) : "!") : "—"
-                    readonly property string caption: modelData.label.replace(": ", "\n")
 
                     text: i18n("%1 (%2)", modelData.label, countText)
                     hoverEnabled: true
                     padding: Kirigami.Units.smallSpacing
+                    width: Math.max(0, (tabs.availableWidth - (tabs.count - 1) * tabs.spacing) / Math.max(1, tabs.count))
                     implicitHeight: Math.max(implicitContentHeight + 2 * padding, Kirigami.Units.gridUnit * 3.25)
                     background: Rectangle {
                         radius: Kirigami.Units.smallSpacing * 2
@@ -191,10 +197,9 @@ Item {
                         }
                         PlasmaComponents.Label {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: tabCaptionMetrics.height * 2
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
-                            text: tab.caption
+                            text: tab.modelData.label
                             font: Kirigami.Theme.smallFont
                             elide: Text.ElideRight
                         }
@@ -227,26 +232,30 @@ Item {
                         PlasmaComponents.Button {
                             icon.source: page.monitor.updateIcon
                             icon.color: "white"
-                            text: i18n("Aktualizuj źródło")
+                            text: page.category.key === "flatpak" ? i18n("Aktualizuj Flatpak") : i18n("Aktualizuj źródło")
                             enabled: !page.monitor.updating && page.sourceData.state !== "disabled"
                             onClicked: page.chooseUpdate(page.category.key, "")
                         }
                     }
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
-                        text: page.category.key === "official" ? i18n("Oficjalne repozytoria aktualizują się razem.") : page.category.key === "aur" ? i18n("Najpierw pełny pacman, potem przegląd zmian AUR w terminalu.") : i18n("Zaktualizuj wybrany Flatpak lub całe źródło.")
+                        text: page.category.key === "official" ? i18n("Oficjalne repozytoria aktualizują się razem.") : page.category.key === "aur" ? i18n("Najpierw pełny pacman, potem przegląd zmian AUR w terminalu.") : i18n("Wspólna lista instalacji systemowej i użytkownika.")
                         font: Kirigami.Theme.smallFont
                         wrapMode: Text.WordWrap
                     }
-                    PlasmaComponents.Label {
-                        Layout.fillWidth: true
-                        visible: page.sourceData.state === "error"
-                        text: i18n("Błąd źródła: %1", page.sourceData.message || "")
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        color: Kirigami.Theme.negativeTextColor
+                    Repeater {
+                        model: page.sourceData.errors || (page.sourceData.state === "error"
+                            ? [i18n("Błąd źródła: %1", page.sourceData.message || "")] : [])
+                        delegate: PlasmaComponents.Label {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            text: modelData
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            color: Kirigami.Theme.negativeTextColor
+                        }
                     }
 
                     Item {
@@ -268,6 +277,7 @@ Item {
                                     id: row
                                     required property int index
                                     required property var modelData
+                                    readonly property string sourceKey: modelData.source || page.category.key
                                     width: scroll.availableWidth
                                     height: rowContent.implicitHeight + Kirigami.Units.smallSpacing * 2
                                     radius: Kirigami.Units.smallSpacing
@@ -289,7 +299,8 @@ Item {
                                             }
                                             PlasmaComponents.Label {
                                                 Layout.fillWidth: true
-                                                text: row.modelData.detail
+                                                text: [row.modelData.scope, row.modelData.stale ? i18n("Niepotwierdzone") : "",
+                                                       row.modelData.detail].filter(Boolean).join(" • ")
                                                 textFormat: Text.PlainText
                                                 font: Kirigami.Theme.smallFont
                                                 opacity: 0.8
@@ -298,12 +309,14 @@ Item {
                                         }
                                         PlasmaComponents.ToolButton {
                                             visible: page.category.key !== "official"
-                                            enabled: !page.monitor.updating && page.sourceData.state === "ok" && !page.monitor.checkError
+                                            enabled: !page.monitor.updating && page.monitor.source(row.sourceKey).state === "ok" && !page.monitor.checkError
                                             icon.source: page.monitor.updateIcon
                                             icon.color: "white"
-                                            text: i18n("Aktualizuj %1", row.modelData.name)
+                                            text: row.modelData.scope
+                                                ? i18n("Aktualizuj %1 (%2)", row.modelData.name, row.modelData.scope)
+                                                : i18n("Aktualizuj %1", row.modelData.name)
                                             display: PlasmaComponents.ToolButton.IconOnly
-                                            onClicked: page.chooseUpdate(page.category.key, row.modelData.target || row.modelData.name)
+                                            onClicked: page.chooseUpdate(row.sourceKey, row.modelData.target || row.modelData.name)
                                             PlasmaComponents.ToolTip.text: text
                                             PlasmaComponents.ToolTip.visible: hovered
                                         }

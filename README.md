@@ -59,6 +59,8 @@ i zaloguj ponownie albo uruchom ponownie Plasmę, żeby wczytać nową wersję.
   przeglądem AUR w Konsole.
 - **Aktualizuj źródło**: uruchamia wybraną grupę. Oficjalnych aktualizacji nie
   wybiera się pojedynczo, bo Arch nie wspiera częściowych aktualizacji.
+- **Aktualizuj Flatpak**: obejmuje instalację systemową i użytkownika, widoczne
+  razem w jednym kafelku. Przy każdym pakiecie podano zakres instalacji.
 - **Przycisk w wierszu AUR lub Flatpak**: aktualizuje tylko wybrany pakiet w tym
   źródle. Przy AUR najpierw wykonywany jest pełny `pacman -Syu`.
 
@@ -93,11 +95,17 @@ Odinstalowanie usługi: `sudo bash install.sh --uninstall`. Odinstalowanie widż
 Licencja widżetu: GPL-3.0-or-later; jej pełny tekst jest dołączony do ZIP-a
 jako `LICENSE.txt`.
 
-## Budowanie wydania
+## Publikowanie wydania
 
-Zaktualizuj pole `KPlugin.Version` w `metadata.json` widżetu, a następnie
-uruchom `python3 build_zip.py`. Gotowy ZIP pojawi się w `dist/`. Na GitHubie
-można dodać ten plik do wydania (Release), zamiast wysyłać automatyczny ZIP
-z kodem źródłowym. Generator tworzy obie wersje identyfikatora z tych samych
-źródeł. Po opublikowaniu stabilnego wydania widżet wykryje je, jeśli
-użytkownik włączył aktualizacje z GitHuba lub sprawdzi je ręcznie.
+Zaktualizuj `KPlugin.Version` w `metadata.json` widżetu, zatwierdź i wypchnij
+zmiany do `main`. Następnie utwórz i wypchnij tag zgodny z wersją, np.:
+
+```bash
+git tag v2.4.1
+git push origin v2.4.1
+```
+
+GitHub Actions sprawdza zgodność tagu z wersją, buduje ZIP z obiema wersjami
+identyfikatora widżetu i dołącza go do wydania na GitHub Releases. Zwykły push
+bez tagu nie publikuje wydania. Do lokalnego sprawdzenia paczki można użyć
+`python3 build_zip.py`; plik pojawi się w `dist/`.

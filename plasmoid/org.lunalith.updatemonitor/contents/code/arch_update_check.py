@@ -256,8 +256,16 @@ def status():
 def validate_target(kind, target):
     if (kind == "aur" and target and not re.fullmatch(r"[a-zA-Z0-9@._+][a-zA-Z0-9@._+-]*", target)
             or kind in FLATPAK_SCOPES and target and not re.fullmatch(r"(?:app|runtime)/[\w.-]+/[\w-]+/[\w.-]+", target, re.ASCII)
-            or kind in {"official", "all"} and target):
+            or kind in {"official", "all", "flatpak"} and target):
         sys.exit("Nieprawidłowy identyfikator pakietu.")
+
+
+def flatpak_scopes_for(kind):
+    if kind in FLATPAK_SCOPES:
+        return ((kind, FLATPAK_SCOPES[kind]),)
+    if kind == "flatpak" or (kind == "all" and shutil.which("flatpak")):
+        return FLATPAK_SCOPES.items()
+    return ()
 
 
 def check_no_automatic_update():
@@ -306,10 +314,9 @@ def update(kind, target):
             args = ("-Sa", "--review", "--confirm", "--", target) if target else ("-Sua", "--review", "--confirm")
             if run("/usr/bin/paru", *args):
                 failed.append("AUR")
-        for source, scope in FLATPAK_SCOPES.items():
-            if kind == source or (kind == "all" and shutil.which("flatpak")):
-                if run("/usr/bin/flatpak", "update", scope, *(("--", target) if target else ())):
-                    failed.append(source)
+        for source, scope in flatpak_scopes_for(kind):
+            if run("/usr/bin/flatpak", "update", scope, *(("--", target) if target else ())):
+                failed.append(source)
         if failed:
             sys.exit("Nie ukończono: " + ", ".join(failed))
         print("\nZakończono. Pliki konfiguracyjne możesz sprawdzić przez sudo pacdiff.")
@@ -362,13 +369,12 @@ def panel_update(kind, target):
                                   file=log)
                             failed = True
                 if not failed:
-                    for source, scope in FLATPAK_SCOPES.items():
-                        if kind == source or (kind == "all" and shutil.which("flatpak")):
-                            code = run(f"Flatpak {scope}", "/usr/bin/flatpak", "update", scope, "-y",
-                                       *(("--", target) if target else ()))
-                            if code:
-                                print(f"Flatpak nie ukończył przebiegu (kod {code}). Możesz użyć Konsole.", file=log)
-                                failed = True
+                    for _, scope in flatpak_scopes_for(kind):
+                        code = run(f"Flatpak {scope}", "/usr/bin/flatpak", "update", scope, "-y",
+                                   *(("--", target) if target else ()))
+                        if code:
+                            print(f"Flatpak nie ukończył przebiegu (kod {code}). Możesz użyć Konsole.", file=log)
+                            failed = True
             finally:
                 save("failed" if failed or sys.exc_info()[0] else "success")
     return int(failed)
@@ -379,8 +385,8 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--status", action="store_true")
     mode.add_argument("--check", action="store_true")
-    mode.add_argument("--update", choices=("all", "official", "aur", "flatpak_system", "flatpak_user"))
-    mode.add_argument("--panel-update", choices=("all", "official", *FLATPAK_SCOPES))
+    mode.add_argument("--update", choices=("all", "official", "aur", "flatpak", *FLATPAK_SCOPES))
+    mode.add_argument("--panel-update", choices=("all", "official", "flatpak", *FLATPAK_SCOPES))
     parser.add_argument("target", nargs="?", default="")
     args = parser.parse_args()
     if args.update or args.panel_update:

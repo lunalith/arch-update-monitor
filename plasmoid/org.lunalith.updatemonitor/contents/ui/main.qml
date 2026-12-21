@@ -15,9 +15,32 @@ PlasmoidItem {
     readonly property var categories: [
         { key: "official", label: i18n("Repozytoria") },
         { key: "aur", label: i18n("AUR") },
-        { key: "flatpak_system", label: i18n("Flatpak: system") },
-        { key: "flatpak_user", label: i18n("Flatpak: użytkownik") }
+        { key: "flatpak", label: i18n("Flatpak") }
     ]
+    readonly property var flatpakScopes: [
+        { key: "flatpak_system", label: i18n("System") },
+        { key: "flatpak_user", label: i18n("Użytkownik") }
+    ]
+    readonly property var sourceKeys: ["official", "aur"].concat(flatpakScopes.map(scope => scope.key))
+    readonly property var flatpakSource: {
+        const relevant = flatpakScopes.map(scope => ({
+            key: scope.key,
+            label: scope.label,
+            data: sources[scope.key] || {}
+        })).filter(scope => scope.data.state !== "disabled");
+        const failed = relevant.filter(scope => scope.data.state === "error");
+        return {
+            state: !relevant.length ? "disabled" : failed.length ? "error"
+                : relevant.every(scope => scope.data.state === "ok") ? "ok" : "",
+            errors: failed.map(scope => i18n("%1: %2", scope.label, scope.data.message)),
+            checked: relevant.length ? Math.min(...relevant.map(scope => scope.data.checked || 0)) : 0,
+            items: relevant.reduce((rows, scope) => rows.concat((scope.data.items || []).map(item => Object.assign({}, item, {
+                source: scope.key,
+                scope: scope.label,
+                stale: scope.data.state === "error"
+            }))), [])
+        };
+    }
     readonly property url updateIcon: Qt.resolvedUrl("../images/update.svg")
     readonly property url refreshIcon: Qt.resolvedUrl("../images/refresh.svg")
     readonly property url warningIcon: Qt.resolvedUrl("../images/warning.svg")
@@ -51,8 +74,8 @@ PlasmoidItem {
     readonly property var last: systemState.last || ({})
     readonly property int totalCount: categories.reduce((sum, item) => sum + items(item.key).length, 0)
     readonly property bool hasAvailableUpdates: !checkError
-        && categories.some(item => sources[item.key]?.state === "ok" && items(item.key).length > 0)
-    readonly property bool incomplete: !!checkError || categories.some(item => sources[item.key]?.state === "error")
+        && sourceKeys.some(key => sources[key]?.state === "ok" && sources[key].items.length > 0)
+    readonly property bool incomplete: !!checkError || sourceKeys.some(key => sources[key]?.state === "error")
     readonly property bool attention: incomplete || !!statusError || !!actionError || reboot
                                      || last.state === "failed" || last.state === "warning"
     readonly property string phaseText: {
@@ -96,8 +119,12 @@ PlasmoidItem {
         return "'" + value.replace(/'/g, "'\\''") + "'";
     }
 
+    function source(key) {
+        return key === "flatpak" ? flatpakSource : (sources[key] || {});
+    }
+
     function items(key) {
-        return sources[key]?.items || [];
+        return source(key).items || [];
     }
 
     function timeText(epoch) {
@@ -205,13 +232,13 @@ PlasmoidItem {
             try {
                 const incoming = root.payload(data).sources;
                 const next = {};
-                for (const item of root.categories) {
-                    const entry = incoming[item.key];
+                for (const key of root.sourceKeys) {
+                    const entry = incoming[key];
                     if (entry.state === "error") {
-                        entry.items = root.items(item.key);
-                        entry.checked = root.sources[item.key]?.checked || 0;
+                        entry.items = root.items(key);
+                        entry.checked = root.sources[key]?.checked || 0;
                     }
-                    next[item.key] = entry;
+                    next[key] = entry;
                 }
                 root.sources = next;
                 root.checkError = "";
