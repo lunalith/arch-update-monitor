@@ -89,8 +89,7 @@ done
 [[ ! -e ${db_path%/}/db.lck ]] || fail "Baza pacmana nadal jest zablokowana (db.lck)."
 
 step snapshot "Kopia Timeshift przed aktualizacją"
-timeout 300s timeshift --create --scripted \
-    --comments "auto-update $(date '+%F %T')" --tags D \
+timeout 300s timeshift --create --scripted --tags D \
     || fail "Nie utworzono kopii Timeshift; nie rozpoczęto instalacji."
 
 step official "Aktualizacja oficjalnych repozytoriów"

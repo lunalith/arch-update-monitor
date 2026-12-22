@@ -25,6 +25,7 @@ MAX_ZIP = 5 * 1024 * 1024
 MAX_CONTENTS = 15 * 1024 * 1024
 HOSTS = {"api.github.com", "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 ACTIVE_STATES = {"activating", "active", "deactivating", "reloading"}
+SYSTEM_UPDATER = "/usr/local/lib/arch-update-monitor/system-update"
 
 
 class GitHubRedirects(HTTPRedirectHandler):
@@ -68,8 +69,11 @@ def latest_release(current):
     if release["draft"] or release["prerelease"] or not isinstance(tag, str) or not tag.startswith("v"):
         raise ValueError("GitHub nie zwrócił stabilnego wydania widżetu.")
     version = tag[1:]
+    system_name = f"arch-update-monitor-system-{version}.zip"
+    names = [asset["name"] for asset in release["assets"]]
+    system = {"systemVersion": version} if names.count(system_name) == names.count(system_name + ".sig") == 1 else {}
     if version_key(version) <= version_key(current):
-        return None
+        return None, system
     folder = f"arch-update-monitor-{version}"
     name = f"{folder}.zip"
     assets = [asset for asset in release["assets"] if asset["name"] == name]
@@ -78,7 +82,7 @@ def latest_release(current):
     size, digest = assets[0]["size"], assets[0]["digest"] or ""
     if type(size) is not int or not 0 < size <= MAX_ZIP or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise ValueError("GitHub nie podał poprawnego rozmiaru lub sumy SHA-256 paczki.")
-    return version, folder, size, digest.removeprefix("sha256:")
+    return (version, folder, size, digest.removeprefix("sha256:")), system
 
 
 def extract_widget(data, folder, version, destination):
@@ -170,12 +174,12 @@ def update(package, apply):
         if not acquire(lock):
             return {"state": "deferred"}
         current = installed_version(package)
-        release = latest_release(current)
+        release, system = latest_release(current)
         if release is None:
-            return {"state": "current", "version": current}
+            return {"state": "current", "version": current, **system}
         version, folder, size, digest = release
         if not apply:
-            return {"state": "available", "version": version}
+            return {"state": "available", "version": version, **system}
 
         payload = fetch(f"https://github.com/{REPO}/releases/download/v{version}/{folder}.zip",
                         size, "application/octet-stream")
@@ -183,20 +187,42 @@ def update(package, apply):
             raise ValueError("Rozmiar lub suma SHA-256 ZIP-a nie zgadza się z wydaniem GitHub.")
         with manual_lock() as packages, TemporaryDirectory(prefix=".update-monitor-", dir=package.parent) as tmp:
             if not acquire(packages) or packages_busy():
-                return {"state": "deferred", "version": version}
+                return {"state": "deferred", "version": version, **system}
             staging = Path(tmp)
             staged = staging / package.name
             extract_widget(payload, folder, version, staged)
             install_package(package, staged, version, staging)
-        return {"state": "installed", "version": version}
+        return {"state": "installed", "version": version, **system}
+
+
+def update_system(version):
+    version_key(version)
+    if os.geteuid() == 0:
+        raise ValueError("Uruchom aktualizację usług z konta użytkownika.")
+    if not os.access(SYSTEM_UPDATER, os.X_OK):
+        raise ValueError("Najpierw zainstaluj obsługę podpisanych aktualizacji: sudo bash install.sh --system.")
+    with manual_lock() as packages:
+        if not acquire(packages) or packages_busy():
+            raise ValueError("Poczekaj na zakończenie aktualizacji pakietów.")
+        result = subprocess.run(("/usr/bin/pkexec", "--disable-internal-agent", SYSTEM_UPDATER, version),
+                                capture_output=True, text=True, check=False)
+        if result.returncode:
+            detail = result.stderr.strip()
+            if result.returncode in {126, 127}:
+                raise ValueError(detail or "Nie potwierdzono operacji lub odmówiono dostępu.")
+            raise ValueError(detail or f"Instalator usług zakończył się kodem {result.returncode}.")
+    return {"state": "installed", "version": version}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Aktualizacja zainstalowanego widżetu z GitHub Releases.")
-    parser.add_argument("--apply", action="store_true", help="Zainstaluj znalezione stabilne wydanie.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="Zainstaluj znalezione stabilne wydanie.")
+    mode.add_argument("--apply-system", metavar="WERSJA", help="Potwierdź instalację podpisanego pakietu usług.")
     args = parser.parse_args()
     try:
-        result = update(Path(__file__).resolve().parents[2], args.apply)
+        result = (update_system(args.apply_system) if args.apply_system is not None
+                  else update(Path(__file__).resolve().parents[2], args.apply))
     except (OSError, ValueError, KeyError, TypeError, BadZipFile, subprocess.TimeoutExpired) as error:
         sys.exit(f"Aktualizacja widżetu: {error}")
     print(json.dumps(result, ensure_ascii=False))

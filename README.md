@@ -61,6 +61,19 @@ i pulpit na chwilę znikną, ale otwarte aplikacje pozostaną uruchomione. Jeśl
 starsza wersja widżetu nie pokazuje przycisku, użyj polecenia restartu podanego
 w sekcji instalacji.
 
+### Podpisane aktualizacje usług
+
+Jednorazowo uruchom `sudo bash install.sh --system` z nowego wydania, któremu
+ufasz. Instaluje ono lokalny mechanizm aktualizacji i publiczny klucz wydawcy
+Lunalith (odcisk `F60C 6F6F 0412 FE46 49C1 B0D1 D863 B9B3 3996 F62C`).
+Jeśli przy sprawdzaniu wydania widżet znajdzie nowszy pakiet usług wraz
+z podpisem, pokaże **Aktualizuj usługi**. Kliknięcie wymaga potwierdzenia
+administratorowi w KDE. Lokalny instalator sprawdza podpis jeszcze przed
+zapisem plików systemowych, odrzuca starsze wersje i nie uruchamia pobranego
+`install.sh`. Nie zmienia konta przypisanego do usługi ani stanu harmonogramu.
+Aktualizacja samego widżetu nadal może działać automatycznie; aktualizacje
+usług zawsze wymagają osobnego kliknięcia i autoryzacji.
+
 ## Ręcznie
 
 - **Aktualizuj wszystko**: pacman i Flatpak w panelu albo pełny przebieg z
@@ -85,6 +98,19 @@ W Konsole widzisz kolejne etapy i ich wyniki. Pytania oraz komunikaty
 menedżerów pakietów pozostają w oryginalnej formie. Przycisk **Dziennik**
 otwiera ostatnie wpisy automatu. Aby wyłączyć kolory interfejsu w terminalu,
 ustaw `NO_COLOR=1`; przekierowane wyjście nie zawiera kolorów interfejsu.
+
+## Kopie Timeshift
+
+Przed aktualizacją pacmana widżet lub usługa zleca Timeshift migawkę dzienną
+(`D`) bez opisu. Liczbę zachowywanych kopii ustawisz w **Kopie Timeshift →
+Ustawienia → Harmonogram → Codziennie**. Starsze migawki z opisami
+`auto-update …` lub `manual-update …` mogą być pomijane przez rotację Timeshift.
+Instalator ich nie usuwa; usuń je w Timeshift dopiero po sprawdzeniu, że masz
+inny punkt przywracania.
+
+Jeśli masz starszą część systemową bez podpisanych aktualizacji, odśwież ją
+raz z nowego ZIP-a poleceniem `sudo bash install.sh --system`. Późniejsze
+podpisane wydania usług możesz instalować z widżetu.
 
 ## Opcjonalny automat
 
@@ -122,3 +148,19 @@ GitHub Actions sprawdza zgodność tagu z wersją, buduje ZIP z obiema wersjami
 identyfikatora widżetu i dołącza go do wydania na GitHub Releases. Zwykły push
 bez tagu nie publikuje wydania. Do lokalnego sprawdzenia paczki można użyć
 `python3 build_zip.py`; plik pojawi się w `dist/`.
+
+Pakiet usług podpisuje wydawca lokalnie z drzewa dokładnie odpowiadającego
+tagowi, np. dla `v2.5.0`:
+
+```bash
+python3 build_zip.py --system
+gpg --homedir "$HOME/.local/share/lunalith-release-signing" \
+  --local-user F60C6F6F0412FE4649C1B0D1D863B9B33996F62C \
+  --detach-sign dist/arch-update-monitor-system-2.5.0.zip
+gh release upload v2.5.0 dist/arch-update-monitor-system-2.5.0.zip \
+  dist/arch-update-monitor-system-2.5.0.zip.sig
+```
+
+Klucz prywatny nie trafia do repozytorium ani GitHub Actions. Bez opublikowania
+obu plików wydanie działa tylko jako aktualizacja widżetu. Zmiana klucza
+wymaga ponownego zaufanego uruchomienia instalatora części systemowej.

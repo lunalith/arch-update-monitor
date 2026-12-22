@@ -17,6 +17,7 @@ UNIT = "arch-auto-update.service"
 PANEL_UNIT = "arch-update-panel.service"
 STATE = Path("/var/lib/arch-auto-update/state.json")
 PACMAN_LOG = STATE.with_name("panel-pacman.log")
+SYSTEM_VERSION = STATE.with_name("system-version")
 FLATPAK_SCOPES = {"flatpak_system": "--system", "flatpak_user": "--user"}
 UPDATE_TITLES = {
     "all": "Wszystkie źródła",
@@ -279,9 +280,20 @@ def status():
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             errors.append(f"Stan pacmana: {error}")
 
+    system_version = ""
+    if installed:
+        try:
+            system_version = SYSTEM_VERSION.read_text(encoding="ascii").strip()
+            if not re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,2}", system_version):
+                raise ValueError("nieprawidłowy format")
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError) as error:
+            system_version = ""
+            errors.append(f"Wersja usług: {error}")
     return {"installed": installed, "automatic": automatic, "active": active, "phase": phase, "started": start,
             "last": last, "next": next_run, "errors": errors,
-            "panel_supported": panel_supported, "panel": panel,
+            "panel_supported": panel_supported, "panel": panel, "system_version": system_version,
             "reboot": not (Path("/usr/lib/modules") / os.uname().release).is_dir()}
 
 
@@ -331,8 +343,7 @@ def update(kind, target, console):
                 raise ValueError("Brak Timeshift. Nie rozpoczęto instalacji.")
             stages.extend([
                 ("Kopia Timeshift", ("/usr/bin/sudo", "/usr/bin/timeout", "300s", "/usr/bin/timeshift",
-                                     "--create", "--scripted", "--tags", "D", "--comments",
-                                     time.strftime("manual-update %F %T")),
+                                     "--create", "--scripted", "--tags", "D"),
                  "Nie utworzono kopii Timeshift. Nie rozpoczęto instalacji."),
                 ("Oficjalne repozytoria · pacman", ("/usr/bin/sudo", "/usr/bin/pacman", "-Syu"),
                  "Nie ukończono aktualizacji pacmana. Pominięto pozostałe etapy."),

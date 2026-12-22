@@ -479,11 +479,22 @@ Item {
                     }
                 }
 
-                PlasmaComponents.Label {
+                RowLayout {
                     Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    font: Kirigami.Theme.smallFont
-                    text: !page.monitor.systemState.installed ? (page.monitor.automatic ? i18n("Aktywny jest stary automat. Wymagana migracja usługi.") : i18n("Automat wymaga zainstalowanej usługi systemowej.")) : page.confirmAutomatic ? i18n("Codziennie 13:00–13:45: pacman i Flatpak, bez AUR. Zaległy termin może ruszyć po włączeniu.") : page.monitor.automatic && page.monitor.systemState.next ? i18n("Następny termin: %1 • AUR zawsze ręcznie.", page.monitor.timeText(page.monitor.systemState.next)) : i18n("Opcjonalny harmonogram: pacman i Flatpak. AUR zawsze ręcznie.")
+
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        font: Kirigami.Theme.smallFont
+                        text: !page.monitor.systemState.installed ? (page.monitor.automatic ? i18n("Aktywny jest stary automat. Wymagana migracja usługi.") : i18n("Automat wymaga zainstalowanej usługi systemowej.")) : page.confirmAutomatic ? i18n("Codziennie 13:00–13:45: pacman i Flatpak, bez AUR. Zaległy termin może ruszyć po włączeniu.") : page.monitor.automatic && page.monitor.systemState.next ? i18n("Następny termin: %1 • AUR zawsze ręcznie.", page.monitor.timeText(page.monitor.systemState.next)) : i18n("Opcjonalny harmonogram: pacman i Flatpak. AUR zawsze ręcznie.")
+                    }
+                    PlasmaComponents.Button {
+                        text: i18n("Kopie Timeshift")
+                        enabled: !page.monitor.updating
+                        onClicked: page.monitor.openTimeshift()
+                        PlasmaComponents.ToolTip.text: i18n("Otwórz Timeshift. Liczbę kopii ustawisz w Ustawienia → Harmonogram.")
+                        PlasmaComponents.ToolTip.visible: hovered
+                    }
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignRight
@@ -515,6 +526,11 @@ Item {
         }
 
         WidgetReleaseRow {
+            Layout.fillWidth: true
+            monitor: page.monitor
+        }
+
+        SystemReleaseRow {
             Layout.fillWidth: true
             monitor: page.monitor
         }

@@ -12,6 +12,8 @@ timer=arch-auto-update.timer
 unit_dir=/etc/systemd/system
 config=/etc/arch-auto-update.conf
 panel_log=/var/lib/arch-auto-update/panel-pacman.log
+system_updater_dir=/usr/local/lib/arch-update-monitor
+system_version=/var/lib/arch-auto-update/system-version
 action=${1:---widget}
 
 bold= cyan= green= yellow= red= reset=
@@ -55,6 +57,7 @@ need() {
                 checkupdates|pacdiff) package_name=pacman-contrib ;;
                 flock) package_name=util-linux ;;
                 systemctl|systemd-analyze) package_name=systemd ;;
+                gpgv) package_name=gnupg ;;
                 *) package_name=$name ;;
             esac
             missing+=("$name (pakiet: $package_name)")
@@ -127,7 +130,12 @@ esac
 if [[ $action == --system ]]; then
     heading "Instalacja usług systemowych"
     step 1 "Sprawdzanie wymagań (w tym Timeshift i jq)"
-    need systemctl systemd-analyze timeshift pacman pacdiff python3
+    need systemctl systemd-analyze timeshift pacman pacdiff python3 gpgv flock
+    version=$(python3 -I -c 'import json, re, sys; from pathlib import Path
+version = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["KPlugin"]["Version"]
+if not re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,2}", version):
+    sys.exit("Nieprawidłowa wersja pakietu usług.")
+print(version)' "$package/metadata.json")
     target_uid=${SUDO_UID:-${PKEXEC_UID:-}}
     if [[ ! $target_uid =~ ^[1-9][0-9]*$ ]] || ! getent passwd "$target_uid" >/dev/null; then
         die "Uruchom sudo bash install.sh --system z konta użytkownika Plasma."
@@ -137,7 +145,7 @@ if [[ $action == --system ]]; then
     fi
 else
     heading "Usuwanie usług systemowych"
-    need systemctl
+    need systemctl flock
 fi
 
 ensure_idle() {
@@ -170,6 +178,10 @@ else
     step 1 "Wyłączenie harmonogramu i usunięcie usług"
 fi
 
+exec 9>/run/arch-auto-update.lock
+flock -n 9 || die "Trwa inny przebieg aktualizacji systemu."
+ensure_idle
+
 trap 'error "Operacja systemowa nie została ukończona. Sprawdź komunikat powyżej."' ERR
 
 if [[ $action == --uninstall || ! -f $unit_dir/$service ]] ||
@@ -186,19 +198,23 @@ fi
 
 if [[ $action == --uninstall ]]; then
     rm -f -- "$unit_dir/$service" "$unit_dir/$timer" "$unit_dir/$panel_service" \
-        /usr/local/bin/arch_auto_update.sh /usr/local/bin/arch_update_check.sh "$config" "$panel_log"
+        /usr/local/bin/arch_auto_update.sh /usr/local/bin/arch_update_check.sh "$config" "$panel_log" \
+        "$system_updater_dir/system-update" "$system_updater_dir/release-key.gpg" "$system_version"
     systemctl daemon-reload
     ok "Usługi systemowe usunięto. Widżet w Plasma pozostał bez zmian."
     exit
 fi
 
 config_tmp=$(mktemp /etc/.arch-auto-update.XXXXXXXX)
-trap 'rm -f -- "$config_tmp"' EXIT
+version_tmp=
+trap 'rm -f -- "$config_tmp"; if [[ -n $version_tmp ]]; then rm -f -- "$version_tmp"; fi' EXIT
 printf 'UPDATE_UID=%s\n' "$target_uid" > "$config_tmp"
 chmod 644 "$config_tmp"
 mv -fT -- "$config_tmp" "$config"
 install -Dm755 "$src/arch_auto_update.sh" /usr/local/bin/arch_auto_update.sh
 install -Dm755 "$package/contents/code/arch_update_check.py" /usr/local/bin/arch_update_check.sh
+install -Dm755 "$src/systemd/system_update.py" "$system_updater_dir/system-update"
+install -Dm644 "$src/systemd/release-key.gpg" "$system_updater_dir/release-key.gpg"
 install -Dm644 "$src/systemd/$service" "$unit_dir/$service"
 install -Dm644 "$src/systemd/$timer" "$unit_dir/$timer"
 install -Dm644 "$src/systemd/$panel_service" "$unit_dir/$panel_service"
@@ -207,6 +223,10 @@ install -m600 -o "$target_uid" /dev/null "$panel_log"
 step 3 "Weryfikacja i przeładowanie systemd"
 systemd-analyze verify "$unit_dir/$service" "$unit_dir/$timer" "$unit_dir/$panel_service"
 systemctl daemon-reload
+version_tmp=$(mktemp "${system_version}.XXXXXXXX")
+printf '%s\n' "$version" > "$version_tmp"
+chmod 644 "$version_tmp"
+mv -fT -- "$version_tmp" "$system_version"
 ok "Usługi systemowe zainstalowano."
 printf '  Instalator nie uruchomił aktualizacji ani nie włączył harmonogramu.\n'
 printf '  Jeśli chcesz korzystać z automatu, włącz go w panelu widżetu.\n'

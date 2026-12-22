@@ -63,15 +63,22 @@ PlasmoidItem {
     property bool widgetRestarting: false
     property var widgetRelease: ({})
     property string widgetError: ""
+    property bool systemUpdateBusy: false
+    property string systemUpdateError: ""
+    property string systemUpdateApplied: ""
 
     readonly property int refreshMinutes: Math.max(5, plasmoid.configuration["refreshMinutes"] || 60)
     readonly property bool dimWhenCurrent: plasmoid.configuration["hideWhenZero"] === true
     readonly property bool autoWidgetUpdates: plasmoid.configuration["autoWidgetUpdates"] === true
     readonly property var panelRun: systemState.panel || ({})
-    readonly property bool updating: panelPending || !!systemState.phase
+    readonly property bool updating: panelPending || systemUpdateBusy || !!systemState.phase
     readonly property bool reboot: systemState.reboot === true
     readonly property bool automatic: systemState.automatic === true
     readonly property bool canToggle: systemState.installed === true && !statusError && !toggling
+    readonly property string systemVersion: systemUpdateApplied || systemState.system_version || ""
+    readonly property string systemUpdateVersion: widgetRelease.systemVersion || ""
+    readonly property bool systemUpdateAvailable: !!systemVersion && !!systemUpdateVersion
+        && versionNewer(systemUpdateVersion, systemVersion)
     readonly property var last: systemState.last || ({})
     readonly property int totalCount: categories.reduce((sum, item) => sum + items(item.key).length, 0)
     readonly property bool hasAvailableUpdates: !checkError
@@ -167,6 +174,11 @@ PlasmoidItem {
         actions.connectSource("/usr/bin/konsole --separate --hold -e " + helper + " --journal");
     }
 
+    function openTimeshift() {
+        actionError = "";
+        actions.connectSource("/usr/bin/timeshift-launcher");
+    }
+
     function setAutomatic(enabled) {
         if (!canToggle)
             return;
@@ -174,6 +186,26 @@ PlasmoidItem {
         toggling = true;
         actions.connectSource("/usr/bin/pkexec /usr/bin/systemctl "
             + (enabled ? "enable" : "disable") + " --now " + timerUnit);
+    }
+
+    function versionNewer(candidate, current) {
+        const left = candidate.split(".").map(Number);
+        const right = current.split(".").map(Number);
+        for (let i = 0; i < 3; i++) {
+            const a = left[i] || 0;
+            const b = right[i] || 0;
+            if (a !== b)
+                return a > b;
+        }
+        return false;
+    }
+
+    function updateSystem() {
+        if (!systemUpdateAvailable || updating || widgetBusy || widgetRestarting || toggling)
+            return;
+        systemUpdateError = "";
+        systemUpdateBusy = true;
+        systemUpdateSource.connectSource(widgetHelper + " --apply-system " + quote(systemUpdateVersion));
     }
 
     function checkWidget(apply) {
@@ -194,6 +226,21 @@ PlasmoidItem {
         widgetError = "";
         widgetRestarting = true;
         restartSource.connectSource("/usr/bin/systemctl --user --no-block restart plasma-plasmashell.service");
+    }
+
+    Plasma5Support.DataSource {
+        id: systemUpdateSource
+        engine: "executable"
+        onNewData: (name, data) => {
+            disconnectSource(name);
+            root.systemUpdateBusy = false;
+            try {
+                root.systemUpdateApplied = root.payload(data).version;
+            } catch (error) {
+                root.systemUpdateError = error.message;
+            }
+            root.refreshStatus();
+        }
     }
 
     Plasma5Support.DataSource {
@@ -283,6 +330,13 @@ PlasmoidItem {
             disconnectSource(name);
             const policy = name.startsWith("/usr/bin/pkexec ");
             const panel = name.includes(" --panel-update ");
+            if (name === "/usr/bin/timeshift-launcher") {
+                if (data["exit code"] !== 0) {
+                    const detail = (data["stderr"] || "").trim() || i18n("Sprawdź, czy Timeshift jest zainstalowany i potwierdzono autoryzację.");
+                    root.actionError = i18n("Nie udało się otworzyć Timeshift: %1", detail);
+                }
+                return;
+            }
             if (panel)
                 root.panelPending = false;
             if (policy)

@@ -11,7 +11,7 @@
         "Id": "org.lunalith.updatemonitor",
         "License": "GPL-3.0-or-later",
         "Name": "Aktualizacje systemu",
-        "Version": "2.4.3"
+        "Version": "2.5.0"
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0",
