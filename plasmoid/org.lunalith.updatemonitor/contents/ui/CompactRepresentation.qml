@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Shapes
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 
@@ -34,6 +35,48 @@ PlasmaComponents.ToolButton {
             color: compact.monitor.accent
             border.color: Kirigami.Theme.backgroundColor
             border.width: 1
+        }
+
+        Rectangle {
+            id: activityBadge
+            anchors.top: glyph.top
+            anchors.right: glyph.right
+            anchors.topMargin: -Kirigami.Units.smallSpacing
+            anchors.rightMargin: -Kirigami.Units.smallSpacing
+            width: Kirigami.Units.iconSizes.small
+            height: width
+            radius: width / 2
+            visible: compact.monitor.updating
+            color: Kirigami.Theme.backgroundColor
+
+            Shape {
+                id: activityRing
+                anchors.fill: parent
+
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: "#2684d8"
+                    strokeWidth: 2
+                    capStyle: ShapePath.RoundCap
+
+                    PathAngleArc {
+                        centerX: activityRing.width / 2
+                        centerY: activityRing.height / 2
+                        radiusX: activityRing.width / 2 - 3
+                        radiusY: radiusX
+                        startAngle: 0
+                        sweepAngle: 265
+                    }
+                }
+
+                RotationAnimator on rotation {
+                    from: 0
+                    to: 360
+                    duration: 1000
+                    loops: Animation.Infinite
+                    running: activityBadge.visible
+                }
+            }
         }
     }
 }
