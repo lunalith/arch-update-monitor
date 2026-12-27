@@ -6,13 +6,13 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/arch-auto-update.conf
-ExecStart=/usr/local/bin/arch_auto_update.sh
+ExecStart=/usr/bin/python3 -I /usr/lib/arch-update-monitor/session_lock.py /usr/lib/arch-update-monitor/arch_auto_update.sh
 StateDirectory=arch-auto-update
 StateDirectoryMode=0755
 SuccessExitStatus=75
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7
-TimeoutStartSec=2h
+TimeoutStartSec=infinity
 StandardOutput=journal
 StandardError=journal

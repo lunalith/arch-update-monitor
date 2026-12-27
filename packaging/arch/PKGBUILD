@@ -1,0 +1,58 @@
+# Local build: run packaging/arch/build.sh from the checkout before using makepkg.
+pkgbase=arch-update-monitor
+pkgname=(arch-update-monitor arch-update-monitor-system)
+pkgver=2.5.3
+pkgrel=1
+arch=('any')
+url='https://github.com/lunalith/arch-update-monitor'
+license=('GPL-3.0-or-later')
+makedepends=('python')
+source=("$pkgbase-$pkgver.tar.gz")
+
+check() {
+    cd "$pkgbase-$pkgver"
+    bash -n arch_auto_update.sh
+    bash -n install.sh
+    python -B -m unittest discover -s tests
+}
+
+package_arch-update-monitor() {
+    pkgdesc='Plasma widget for Arch Linux, AUR and Flatpak updates'
+    depends=('plasma-workspace' 'plasma5support' 'kirigami' 'python' 'pacman-contrib'
+             'konsole' 'procps-ng' 'systemd' 'polkit')
+    optdepends=('flatpak: check and update Flatpaks'
+                'paru: check and update AUR packages'
+                'timeshift: snapshot before updating pacman in Konsole'
+                'sudo: run pacman and Timeshift in Konsole as administrator'
+                'arch-update-monitor-system: run pacman in the panel and enable scheduling')
+
+    cd "$pkgbase-$pkgver"
+    local widget='org.lunalith.updatemonitor'
+    local destination="$pkgdir/usr/share/plasma/plasmoids/$widget"
+    local file
+    while IFS= read -r -d '' file; do
+        install -Dm644 "$file" "$destination/${file#plasmoid/$widget/}"
+    done < <(find "plasmoid/$widget" -type f ! -path '*/__pycache__/*' -print0)
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgbase/README.md"
+}
+
+package_arch-update-monitor-system() {
+    pkgdesc='Optional systemd services for Arch Update Monitor'
+    depends=('bash' 'coreutils' 'gawk' 'glibc' 'jq' 'pacman' 'pacman-contrib' 'python'
+             'systemd' 'timeshift' 'util-linux')
+    optdepends=('flatpak: update system and user Flatpaks on the timer'
+                'libnotify: send timer result notifications to the Plasma session')
+    backup=('etc/arch-auto-update.conf')
+
+    cd "$pkgbase-$pkgver"
+    local libdir="$pkgdir/usr/lib/$pkgbase"
+    install -Dm755 arch_auto_update.sh "$libdir/arch_auto_update.sh"
+    install -Dm644 systemd/session_lock.py "$libdir/session_lock.py"
+    install -Dm644 plasmoid/org.lunalith.updatemonitor/contents/code/pacman_update.py \
+        "$libdir/pacman_update.py"
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/system" \
+        systemd/arch-auto-update.service systemd/arch-auto-update.timer systemd/arch-update-panel.service
+    install -Dm644 packaging/arch/arch-auto-update.conf "$pkgdir/etc/arch-auto-update.conf"
+    install -Dm644 packaging/arch/sysusers.conf "$pkgdir/usr/lib/sysusers.d/$pkgbase.conf"
+    install -Dm644 packaging/arch/tmpfiles.conf "$pkgdir/usr/lib/tmpfiles.d/$pkgbase.conf"
+}

@@ -7,20 +7,20 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
+
+from pacman_update import INHIBIT, PACMAN, run_pacman
 
 
 UNIT = "arch-auto-update.service"
 PANEL_UNIT = "arch-update-panel.service"
 STATE = Path("/var/lib/arch-auto-update/state.json")
 PACMAN_LOG = STATE.with_name("panel-pacman.log")
-SYSTEM_VERSION = STATE.with_name("system-version")
 ACTIVE_STATES = {"activating", "active", "deactivating", "reloading"}
-SHUTDOWN_INHIBIT = ("/usr/bin/systemd-inhibit", "--what=shutdown", "--mode=block",
-                    "--no-ask-password", "--who=Aktualizacje systemu")
 FLATPAK_SCOPES = {"flatpak_system": "--system", "flatpak_user": "--user"}
 UPDATE_TITLES = {
     "all": "Wszystkie źródła",
@@ -174,7 +174,16 @@ def read_state(errors):
 
 
 def manual_lock():
-    return (Path(os.environ["XDG_RUNTIME_DIR"]) / "arch-update-manual.lock").open("a")
+    path = Path(os.environ["XDG_RUNTIME_DIR"]) / "arch-update-manual.lock"
+    fd = os.open(path, os.O_CREAT | os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
+            raise OSError("Nieprawidłowy plik blokady w katalogu sesji.")
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
 
 
 def manual_running():
@@ -232,6 +241,7 @@ def status():
     active = automatic = False
     start = end = next_run = 0
     result = ""
+    skipped = False
     try:
         service = unit_properties(UNIT, "LoadState", "ActiveState", "Result", "StateDirectory",
                                   "ExecMainStartTimestamp", "ExecMainExitTimestamp", "ExecMainStatus")
@@ -240,6 +250,7 @@ def status():
         start = timestamp(service, "ExecMainStartTimestamp")
         end = timestamp(service, "ExecMainExitTimestamp")
         result = service.get("Result", "")
+        skipped = result == "success" and service.get("ExecMainStatus") == "75"
         timer = unit_properties("arch-auto-update.timer", "LoadState", "UnitFileState",
                                 "ActiveState", "NextElapseUSecRealtime")
         automatic = timer.get("UnitFileState") in {"enabled", "enabled-runtime"} or timer.get("ActiveState") == "active"
@@ -252,14 +263,14 @@ def status():
     last = {}
     if active:
         phase = state["phase"] if state.get("state") == "running" and state["started"] >= start else "starting"
-    elif state and (not start or state["started"] >= start) and state["state"] != "running":
+    elif state and (skipped or not start or state["started"] >= start) and state["state"] != "running":
         if result in {"", "success", "exit-code"} or state["state"] == "failed":
             last = state
-    if not active and not last and (end or state.get("state") == "running") and not errors:
+    if not active and not skipped and not last and (end or state.get("state") == "running") and not errors:
         if result not in {"", "success"} or state.get("state") == "running":
             last = {"state": "failed", "finished": end,
                     "message": f"Przebieg nie został ukończony ({result or 'przerwany'})."}
-        elif service.get("ExecMainStatus") != "75":
+        else:
             last = {"state": "success", "finished": end, "message": ""}
 
     locked = False
@@ -272,7 +283,7 @@ def status():
         panel_unit = unit_properties(PANEL_UNIT, "LoadState", "ActiveState", "ExecMainStartTimestamp")
     except (OSError, ValueError, subprocess.TimeoutExpired) as error:
         errors.append(f"Usługa panelu: {error}")
-    panel_supported, panel = panel_status(errors, locked, panel_unit)
+    panel_supported, panel = panel_status(errors, locked and not active, panel_unit)
     pacman_lock = False
     if not active:
         try:
@@ -296,22 +307,11 @@ def status():
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             errors.append(f"Stan pacmana: {error}")
 
-    system_version = ""
-    if installed:
-        try:
-            system_version = SYSTEM_VERSION.read_text(encoding="ascii").strip()
-            if not re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,2}", system_version):
-                raise ValueError("nieprawidłowy format")
-        except FileNotFoundError:
-            pass
-        except (OSError, ValueError) as error:
-            system_version = ""
-            errors.append(f"Wersja usług: {error}")
     reboot = (not phase and not pacman_lock and not errors
               and not (Path("/usr/lib/modules") / os.uname().release).is_dir())
     return {"installed": installed, "automatic": automatic, "active": active, "phase": phase, "started": start,
             "last": last, "next": next_run, "errors": errors,
-            "panel_supported": panel_supported, "panel": panel, "system_version": system_version,
+            "panel_supported": panel_supported, "panel": panel,
             "pacman_lock": pacman_lock, "reboot": reboot}
 
 
@@ -330,16 +330,17 @@ def flatpak_scopes_for(kind):
     return ()
 
 
-def check_no_automatic_update():
-    if unit_properties(UNIT, "LoadState", "ActiveState").get("ActiveState") in {"activating", "active", "deactivating"}:
-        raise ValueError("Automatyczna aktualizacja już trwa. Poczekaj na jej zakończenie.")
+def require_idle_services():
+    for unit in (UNIT, PANEL_UNIT):
+        if unit_properties(unit, "LoadState", "ActiveState").get("ActiveState") in ACTIVE_STATES:
+            raise ValueError("Usługa aktualizacji już działa. Poczekaj na jej zakończenie.")
 
 
 def lock_manual(lock):
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        raise ValueError("Inna ręczna aktualizacja z panelu już trwa.") from None
+        raise ValueError("Inna aktualizacja już trwa.") from None
 
 
 def update(kind, target, console):
@@ -353,7 +354,7 @@ def update(kind, target, console):
     updates_official = kind in {"all", "official", "aur"}
     with manual_lock() as lock:
         lock_manual(lock)
-        check_no_automatic_update()
+        require_idle_services()
 
         stages = []
         if updates_official:
@@ -362,16 +363,14 @@ def update(kind, target, console):
             stages.extend([
                 ("Kopia Timeshift", ("/usr/bin/sudo", "/usr/bin/timeout", "300s", "/usr/bin/timeshift",
                                      "--create", "--scripted", "--tags", "D"),
-                 "Nie utworzono kopii Timeshift. Nie rozpoczęto instalacji."),
-                ("Oficjalne repozytoria · pacman", ("/usr/bin/sudo", *SHUTDOWN_INHIBIT,
-                 "--why=Trwa aktualizacja pacmana i wykonywanie hooków.", "/usr/bin/pacman", "-Syu"),
-                 "Nie ukończono aktualizacji pacmana. Pominięto pozostałe etapy."),
+                 "Nie utworzono kopii Timeshift. Nie rozpoczęto instalacji.", False),
+                ("Oficjalne repozytoria · pacman", ("/usr/bin/sudo", *PACMAN, "-Syu"),
+                 "Nie potwierdzono poprawnego przebiegu aktualizacji pacmana. Sprawdź log przed restartem.", True),
             ])
 
         if kind == "aur" or (kind == "all" and shutil.which("paru")):
             args = ("-Sa", "--review", "--confirm", "--", target) if target else ("-Sua", "--review", "--confirm")
-            stages.append(("AUR · paru", (*SHUTDOWN_INHIBIT, "--why=Trwa aktualizacja AUR.",
-                                          "/usr/bin/paru", *args), ""))
+            stages.append(("AUR · paru", (*INHIBIT, "--why=Trwa aktualizacja AUR.", "/usr/bin/paru", *args), "", False))
         elif kind == "all":
             console.note("AUR pominięto: paru nie jest zainstalowany.")
         scopes = flatpak_scopes_for(kind)
@@ -379,13 +378,13 @@ def update(kind, target, console):
             console.note("Flatpak pominięto: nie jest zainstalowany.")
         for source, scope in scopes:
             args = ("/usr/bin/flatpak", "update", scope, *(("--", target) if target else ()))
-            stages.append((UPDATE_TITLES[source], args, ""))
+            stages.append((UPDATE_TITLES[source], args, "", False))
 
         failed = []
-        for index, (title, args, stop_message) in enumerate(stages, start=1):
+        for index, (title, args, stop_message, check_pacman) in enumerate(stages, start=1):
             console.step(index, len(stages), title)
             try:
-                code = subprocess.run(args, check=False).returncode
+                code = run_pacman(args) if check_pacman else subprocess.run(args, check=False).returncode
                 if code == 0:
                     console.status("OK", "Etap zakończony.")
                     continue
@@ -430,7 +429,7 @@ def panel_update(kind, target):
 
     with manual_lock() as lock:
         lock_manual(lock)
-        check_no_automatic_update()
+        require_idle_services()
         with os.fdopen(os.open(runtime / "arch-update-panel.log",
                               os.O_CREAT | os.O_TRUNC | os.O_WRONLY | os.O_NOFOLLOW, 0o600), "w",
                        encoding="utf-8", buffering=1) as log:

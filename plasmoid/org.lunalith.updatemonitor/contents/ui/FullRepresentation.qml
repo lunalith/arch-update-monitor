@@ -532,14 +532,5 @@ Item {
             }
         }
 
-        WidgetReleaseRow {
-            Layout.fillWidth: true
-            monitor: page.monitor
-        }
-
-        SystemReleaseRow {
-            Layout.fillWidth: true
-            monitor: page.monitor
-        }
     }
 }

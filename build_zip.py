@@ -10,13 +10,6 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parent
 WIDGET = ROOT / "plasmoid/org.lunalith.updatemonitor"
 LEGACY_ID = "org.patryk.updatemonitor"
-SYSTEM_FILES = {
-    "arch_auto_update.sh": ROOT / "arch_auto_update.sh",
-    "arch_update_check.py": WIDGET / "contents/code/arch_update_check.py",
-    "system_update.py": ROOT / "systemd/system_update.py",
-    **{name: ROOT / "systemd" / name
-       for name in ("arch-auto-update.service", "arch-update-panel.service", "arch-auto-update.timer")},
-}
 
 def widget_metadata():
     metadata = WIDGET / "metadata.json"
@@ -59,11 +52,7 @@ def build():
     legacy_metadata["KPlugin"]["Id"] = LEGACY_ID
     legacy_bytes = (json.dumps(legacy_metadata, ensure_ascii=False, indent=4) + "\n").encode()
     folder = f"arch-update-monitor-{version}"
-    files = [ROOT / name for name in (
-        "README.md", "LICENSE.txt", "install.sh", "arch_auto_update.sh",
-        "systemd/arch-auto-update.service", "systemd/arch-auto-update.timer",
-        "systemd/arch-update-panel.service", "systemd/system_update.py", "systemd/release-key.gpg",
-    )]
+    files = [ROOT / name for name in ("README.md", "LICENSE.txt", "install.sh")]
     files.append(metadata)
     for pattern in ("code/*.py", "config/*.xml", "config/*.qml", "images/*.svg", "ui/*.qml"):
         files.extend((WIDGET / "contents").glob(pattern))
@@ -81,21 +70,6 @@ def build():
     save(f"{folder}.zip", buffer.getvalue())
 
 
-def build_system():
-    _, _, version = widget_metadata()
-    buffer = io.BytesIO()
-    with ZipFile(buffer, "w", compression=ZIP_DEFLATED) as archive:
-        add(archive, "VERSION", (version + "\n").encode("ascii"), 0o100644)
-        for name, path in sorted(SYSTEM_FILES.items()):
-            add(archive, name, regular_bytes(path), 0o100644)
-    save(f"arch-update-monitor-system-{version}.zip", buffer.getvalue())
-
-
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Zbuduj pakiet wydania Lunalith.")
-    parser.add_argument("--system", action="store_true", help="Zbuduj osobny pakiet do lokalnego podpisania.")
-    args = parser.parse_args()
-    if args.system:
-        build_system()
-    else:
-        build()
+    argparse.ArgumentParser(description="Zbuduj ZIP z widżetem Lunalith.").parse_args()
+    build()

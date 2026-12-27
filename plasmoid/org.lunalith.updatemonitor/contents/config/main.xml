@@ -13,9 +13,5 @@
       <label>Przygasz ikonę, gdy brak aktualizacji</label>
       <default>false</default>
     </entry>
-    <entry name="autoWidgetUpdates" type="Bool">
-      <label>Automatycznie aktualizuj sam widżet z GitHuba</label>
-      <default>false</default>
-    </entry>
   </group>
 </kcfg>

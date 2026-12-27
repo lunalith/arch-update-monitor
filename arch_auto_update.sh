@@ -7,13 +7,15 @@ umask 022
 mode=${1:-}
 [[ -z $mode || $mode == --panel-pacman ]] || { echo "Nieznany tryb aktualizacji." >&2; exit 2; }
 
-if [[ ! ${UPDATE_UID:-} =~ ^[1-9][0-9]*$ ]] || ! account=$(getent passwd "$UPDATE_UID"); then
-    echo "Nie wskazano konta użytkownika w /etc/arch-auto-update.conf." >&2
-    exit 1
+if [[ -z $mode ]]; then
+    if [[ ! ${UPDATE_UID:-} =~ ^[1-9][0-9]*$ ]] || ! account=$(getent passwd "$UPDATE_UID"); then
+        echo "Nie wskazano konta użytkownika w /etc/arch-auto-update.conf." >&2
+        exit 1
+    fi
+    IFS=: read -r user _ uid _ _ home _ <<< "$account"
+    [[ $uid == "$UPDATE_UID" && $home = /* ]] || { echo "Nieprawidłowe konto aktualizacji." >&2; exit 1; }
+    runtime=/run/user/$uid
 fi
-IFS=: read -r user _ uid _ _ home _ <<< "$account"
-[[ $uid == "$UPDATE_UID" && $home = /* ]] || { echo "Nieprawidłowe konto aktualizacji." >&2; exit 1; }
-runtime=/run/user/$uid
 state_dir=${STATE_DIRECTORY:-/var/lib/arch-auto-update}
 install -d -m755 "$state_dir"
 exec 9>/run/arch-auto-update.lock
@@ -59,7 +61,11 @@ fail() {
     trap - ERR
     local message=$1
     write_state failed "$message" "$(date +%s)" || echo "Nie można zapisać stanu aktualizacji." >&2
-    notify critical "Aktualizacja nieudana: $message Szczegóły w dzienniku arch-auto-update.service."
+    if [[ -z $mode ]]; then
+        notify critical "Aktualizacja nieudana: $message Szczegóły w dzienniku arch-auto-update.service."
+    else
+        notify critical "Aktualizacja nieudana: $message"
+    fi
     exit 1
 }
 trap 'fail "Błąd w etapie $phase (linia $LINENO, kod $?)."' ERR
@@ -95,12 +101,10 @@ timeout 300s timeshift --create --scripted --tags D \
 step official "Aktualizacja oficjalnych repozytoriów"
 pacman -Q > "$work/before"
 rc=0
-systemd-inhibit --what=shutdown --mode=block --no-ask-password \
-    --who="Aktualizacje systemu" --why="Trwa aktualizacja pacmana i wykonywanie hooków." \
-    /usr/bin/pacman -Syu --noconfirm --needed || rc=$?
+/usr/bin/python3 -I /usr/lib/arch-update-monitor/pacman_update.py || rc=$?
 pacman -Q > "$work/after"
 official=$(changed_packages "$work/before" "$work/after")
-(( rc == 0 )) || fail "pacman -Syu zakończył się kodem $rc."
+(( rc == 0 )) || fail "Nie potwierdzono poprawnego przebiegu aktualizacji pacmana (kod $rc). Sprawdź log przed restartem."
 
 if [[ -z $mode ]] && command -v flatpak >/dev/null; then
     step flatpak "Aktualizacja Flatpak"
@@ -124,7 +128,7 @@ if (( pacnew > 0 )); then
     message+=" Pliki do sprawdzenia przez pacdiff: $pacnew."
 fi
 if [[ ! -d /usr/lib/modules/$(uname -r) ]]; then
-    message+=" Zalecany restart: brak modułów uruchomionego jądra."
+    message+=" Zmieniono jądro. Przed restartem sprawdź wynik budowania initramfs."
 fi
 if (( ${#warnings[@]} )); then
     message+=" Nieudane etapy: ${warnings[*]}."
