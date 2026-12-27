@@ -13,6 +13,10 @@ click **Apply**. This changes the widget and its update helper without
 restarting Plasma. The settings dialog, widget picker, and raw output from
 package managers and system services are not affected.
 
+The widget also follows Plasma's accent color by default. To change it for one
+widget, open **Configure → General → Accent color**, pick a color, and click
+**Apply**. Use **Use Plasma color** to follow the system accent again.
+
 Releases `0.x` are betas. The historical `2.x` releases were alphas and their
 tags remain available. The first stable release will be `1.0.0`.
 

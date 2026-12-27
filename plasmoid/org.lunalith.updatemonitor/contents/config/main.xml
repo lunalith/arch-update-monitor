@@ -17,5 +17,9 @@
       <label>Widget language</label>
       <default></default>
     </entry>
+    <entry name="accentColor" type="String">
+      <label>Accent color</label>
+      <default></default>
+    </entry>
   </group>
 </kcfg>

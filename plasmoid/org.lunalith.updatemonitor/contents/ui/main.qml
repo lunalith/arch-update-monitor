@@ -49,7 +49,8 @@ PlasmoidItem {
     readonly property url warningIcon: Qt.resolvedUrl("../images/warning.svg")
     readonly property url logIcon: Qt.resolvedUrl("../images/log.svg")
     readonly property url statusIcon: updating || checking ? refreshIcon : attention ? warningIcon : updateIcon
-    readonly property color accent: Kirigami.Theme.focusColor
+    readonly property color accent: /^#[0-9a-f]{6}$/i.test(plasmoid.configuration.accentColor)
+        ? plasmoid.configuration.accentColor : Kirigami.Theme.focusColor
     readonly property color accentText: luminance(accent) > 0.179 ? "black" : "white"
 
     property var sources: ({})

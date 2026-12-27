@@ -22,6 +22,18 @@ msgstr "Sprache des Miniprogramms:"
 msgid "Follow Plasma"
 msgstr "Plasma-Einstellung verwenden"
 
+msgid "Accent color"
+msgstr "Akzentfarbe"
+
+msgid "Accent color:"
+msgstr "Akzentfarbe:"
+
+msgid "Choose color…"
+msgstr "Farbe auswählen…"
+
+msgid "Use Plasma color"
+msgstr "Plasma-Farbe verwenden"
+
 msgid "Check interval (minutes):"
 msgstr "Prüfintervall (Minuten):"
 

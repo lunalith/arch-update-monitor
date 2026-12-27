@@ -22,6 +22,18 @@ msgstr "Język widżetu:"
 msgid "Follow Plasma"
 msgstr "Zgodnie z ustawieniami Plasmy"
 
+msgid "Accent color"
+msgstr "Kolor akcentu"
+
+msgid "Accent color:"
+msgstr "Kolor akcentu:"
+
+msgid "Choose color…"
+msgstr "Wybierz kolor…"
+
+msgid "Use Plasma color"
+msgstr "Użyj koloru Plasmy"
+
 msgid "Check interval (minutes):"
 msgstr "Interwał sprawdzania (minuty):"
 

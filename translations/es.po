@@ -22,6 +22,18 @@ msgstr "Idioma del widget:"
 msgid "Follow Plasma"
 msgstr "Usar el idioma de Plasma"
 
+msgid "Accent color"
+msgstr "Color de énfasis"
+
+msgid "Accent color:"
+msgstr "Color de énfasis:"
+
+msgid "Choose color…"
+msgstr "Elegir color…"
+
+msgid "Use Plasma color"
+msgstr "Usar el color de Plasma"
+
 msgid "Check interval (minutes):"
 msgstr "Intervalo de comprobación (minutos):"
 

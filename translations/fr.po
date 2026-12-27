@@ -22,6 +22,18 @@ msgstr "Langue du composant graphique :"
 msgid "Follow Plasma"
 msgstr "Utiliser la langue de Plasma"
 
+msgid "Accent color"
+msgstr "Couleur d’accentuation"
+
+msgid "Accent color:"
+msgstr "Couleur d’accentuation :"
+
+msgid "Choose color…"
+msgstr "Choisir une couleur…"
+
+msgid "Use Plasma color"
+msgstr "Utiliser la couleur de Plasma"
+
 msgid "Check interval (minutes):"
 msgstr "Intervalle de vérification (minutes) :"
 
