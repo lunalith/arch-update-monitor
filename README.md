@@ -99,6 +99,41 @@ aktualizacji.
 
 ## Pakiety Arch
 
+### Repozytorium pacmana (beta)
+
+Repozytorium `[lunalith-beta]` zawiera dwie paczki podpisane kluczem wydawcy.
+Najpierw pobierz klucz publiczny i sprawdź jego pełny odcisk:
+
+```bash
+curl -fLO https://lunalith.github.io/arch-update-monitor/lunalith-beta.gpg
+gpg --show-keys --fingerprint lunalith-beta.gpg
+```
+
+Oczekiwany odcisk to `CD51 FDA7 82BE 2171 D8DC F0B4 B160 F4C4 824C 83F0`.
+Przed dodaniem klucza do zaufanych porównaj odcisk z niezależnym, zaufanym
+źródłem. Po weryfikacji:
+
+```bash
+sudo pacman-key --add lunalith-beta.gpg
+sudo pacman-key --lsign-key CD51FDA782BE2171D8DCF0B4B160F4C4824C83F0
+```
+
+Na końcu `/etc/pacman.conf`, **za oficjalnymi repozytoriami**, dodaj:
+
+```ini
+[lunalith-beta]
+SigLevel = Required TrustedOnly
+Server = https://lunalith.github.io/arch-update-monitor/beta
+```
+
+Zainstaluj sam widżet przez `sudo pacman -Syu arch-update-monitor` albo dodaj
+do tego polecenia `arch-update-monitor-system`, jeśli chcesz też usługi.
+Kolejne bety dostaniesz przez zwykłe `sudo pacman -Syu`. Instalacja nie
+włącza harmonogramu. Przy przejściu z ZIP-a skorzystaj z instrukcji migracji
+poniżej.
+
+### Budowanie lokalne
+
 Na Arch Linux z `base-devel` uruchom `bash packaging/arch/build.sh --sign`
 (opcjonalnie dodaj `--key IDENTYFIKATOR`). `makepkg` sprawdza sumę lokalnego
 archiwum źródeł, uruchamia testy i zapisuje pakiety z podpisami `.sig` w
@@ -121,6 +156,15 @@ zastępuje autoryzacji KDE. Do uruchamiania **harmonogramu** ustaw `UPDATE_UID`
 w `/etc/arch-auto-update.conf` na UID odpowiedniego użytkownika (sprawdź
 `id -u` na jego koncie); aktualizacja z panelu nie wymaga ustawiania UID.
 Jeśli pacman utworzy plik `.pacnew`, zachowaj lub scal swoje ustawienia.
+
+### Publikowanie kolejnej bety
+
+Po zbudowaniu i podpisaniu obu pakietów z tej samej wersji uruchom
+`bash packaging/arch/repo.sh NOWY_KATALOG ODCISK_KLUCZA PAKIET_WIDŻETU PAKIET_USŁUG`.
+Skrypt sprawdza podpisy pakietów i podpisuje bazę. W osobnym drzewie roboczym
+gałęzi `gh-pages` skopiuj nowe pakiety, podpisy oraz bazy z tego katalogu,
+zachowując poprzednie pliki pakietów dla klientów ze starszą kopią bazy.
+Zatwierdź i wypchnij aktualizację `gh-pages`. Klucz prywatny pozostaje lokalnie.
 
 ### Migracja z wersji ZIP
 
