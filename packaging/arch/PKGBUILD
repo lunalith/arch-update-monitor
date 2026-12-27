@@ -1,7 +1,7 @@
 # Maintainer: lunalith
 pkgbase=arch-update-monitor
 pkgname=(arch-update-monitor arch-update-monitor-system)
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 epoch=1
 arch=('any')
@@ -9,10 +9,10 @@ url='https://github.com/lunalith/arch-update-monitor'
 license=('GPL-3.0-or-later')
 makedepends=('python' 'plasma-workspace' 'plasma5support' 'kirigami' 'pacman-contrib'
              'konsole' 'procps-ng' 'systemd' 'polkit' 'coreutils' 'gawk' 'jq'
-             'pacman' 'timeshift' 'util-linux')
+             'pacman' 'timeshift' 'util-linux' 'gettext')
 _srcdir="$pkgbase-$pkgver"
 source=("$url/releases/download/v$pkgver/$_srcdir.tar")
-sha256sums=('3d568e5dff99aa2b3efa428059c2a47b40b56c34e2a4c8f0dc1f64a64f2b74e2')
+sha256sums=('a1da048c5f626ef162fcbadf8ac3532a00fb1659b87fb62ba97f4a262fc8d084')
 
 check() {
     cd "$_srcdir"
@@ -38,6 +38,7 @@ package_arch-update-monitor() {
     while IFS= read -r -d '' file; do
         install -Dm644 "$file" "$destination/${file#plasmoid/$widget/}"
     done < <(find "plasmoid/$widget" -type f ! -path '*/__pycache__/*' -print0)
+    python build_zip.py --compile-locales "$destination/contents"
     install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgbase/README.md"
 }
 

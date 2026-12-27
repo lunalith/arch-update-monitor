@@ -1,124 +1,43 @@
-# Aktualizacje systemu — Arch Linux, Plasma 6
+# Arch Update Monitor — Arch Linux, Plasma 6
 
-Widżet sprawdza dostępność aktualizacji oficjalnych repozytoriów, AUR oraz
-Flatpaków systemowych i użytkownika. Nie myli błędów sprawdzania z pustą listą.
+Check for updates from the official Arch repositories, the AUR, and both system
+and user Flatpak installations. A failed check is reported separately from an
+empty update list.
+The package list uses local application icons when available and a generic
+package icon otherwise.
 
-`0.1.0` to pierwsza beta i pierwsze wydanie przygotowane do dystrybucji w AUR.
-Wydania `2.x` były wersjami alfa; ich tagi pozostają w historii projektu.
-Numer `1.0.0` jest zarezerwowany dla pierwszego wydania stabilnego.
+By default the widget follows the Plasma session language, with English as the
+fallback. To override it for a single widget, open **Configure → General →
+Widget language**, select English, German, Spanish, French, or Polish, and
+click **Apply**. This changes the widget and its update helper without
+restarting Plasma. The settings dialog, widget picker, and raw output from
+package managers and system services are not affected.
 
-## Instalacja widżetu z ZIP
+Releases `0.x` are betas. The historical `2.x` releases were alphas and their
+tags remain available. The first stable release will be `1.0.0`.
 
-Rozpakuj ZIP i przejdź do katalogu `arch-update-monitor-*`. Na koncie użytkownika
-Plasma, **bez `sudo`**, uruchom:
+## Install
 
-```bash
-bash install.sh
-```
+### Signed Arch packages
 
-Wymagania: Arch Linux, Plasma 6, `kpackage`, `python`, `pacman-contrib`,
-`konsole` i `util-linux`. Do aktualizacji pacmana i AUR potrzebujesz także
-skonfigurowanego Timeshift i `sudo`; `paru` i Flatpak są opcjonalne.
-
-Dodaj „Aktualizacje systemu” z listy widżetów Plasma. Nowe instalacje używają
-identyfikatora `org.lunalith.updatemonitor`; instalator zachowuje starszy
-identyfikator `org.patryk.updatemonitor`, jeśli to on jest już zainstalowany.
-Polecenie `bash install.sh --new-widget` pozwala zainstalować nowy identyfikator
-obok starego. Po aktualizacji widżetu możesz wczytać nową wersję poleceniem
-`systemctl --user restart plasma-plasmashell.service`.
-
-**ZIP instaluje tylko widżet.** Wbudowane aktualizatory z GitHuba oraz opcje
-instalacji i usuwania usług jako root zostały wycofane. Nowe instalacje i
-aktualizacje usług są obsługiwane przez pakiet Arch. Dotychczas zainstalowane
-usługi działają dalej w starej wersji: aktualizacja samych plików widżetu
-nie podmienia ich ani nie usuwa starego aktualizatora usług z dysku. Do czasu
-migracji nie używaj opcji automatycznej aktualizacji widżetu ani przycisku
-**Aktualizuj usługi** ze starszych wersji.
-
-Odinstalowanie widżetu: `kpackagetool6 -t Plasma/Applet -r org.lunalith.updatemonitor`
-lub ten sam przepis z identyfikatorem starszej instalacji.
-
-## Ręczne aktualizacje pakietów
-
-- **Aktualizuj wszystko**: pacman i Flatpak w panelu, jeśli zainstalowano
-  część systemową, lub pełny przebieg z przeglądem AUR w Konsole.
-- **Aktualizuj źródło**: aktualizuje wybraną grupę. Oficjalnych pakietów nie
-  wybiera się pojedynczo, bo Arch nie wspiera częściowych aktualizacji.
-- **Aktualizuj Flatpak**: obejmuje instalacje systemową i użytkownika. W
-  wierszach AUR i Flatpak można wybrać pojedynczy pakiet. AUR zawsze
-  poprzedza pełny `pacman -Syu`.
-
-Flatpak pokazuje przebieg w panelu. Aktualizacja pacmana w panelu wymaga
-zainstalowanej usługi i autoryzacji w KDE. Ten tryb nie zadaje pytań
-interaktywnych. Wybierz Konsole, aby odpowiadać na pytania pacmana, przejrzeć
-AUR lub uruchomić aktualizację bez usługi. Przycisk **Dziennik** otwiera wpisy
-automatu. `NO_COLOR=1` wyłącza kolory interfejsu terminalowego widżetu.
-
-Przed pacmanem program zleca Timeshift migawkę dzienną (`D`) bez opisu. Brak
-migawki zatrzymuje przebieg. Liczbę kopii ustawisz w **Kopie Timeshift →
-Ustawienia → Harmonogram → Codziennie**. Starsze migawki z opisami
-`auto-update …` lub `manual-update …` mogą być pomijane przez rotację.
-
-Blokada logind powstrzymuje zwykłe zamknięcie i restart podczas pracy
-pacmana (w tym hooków initramfs) oraz etapu AUR. Nie chroni przed wymuszonym
-restartem. Widżet nie usuwa `db.lck`: pokazuje ostrzeżenie, gdy plik istnieje,
-ale nie widać procesu pacmana.
-
-Pacman działa w angielskiej lokalizacji, aby rozpoznawać jego komunikaty
-o błędach niezależnie od ustawień sesji. Jeśli zgłosi błąd mimo zerowego
-kodu wyjścia, przebieg nie jest uznawany za udany. Pakiety mogły już zostać
-zainstalowane — sprawdź log i wynik budowania initramfs przed restartem.
-Program nie restartuje systemu, nie usuwa osieroconych pakietów ani nie
-scala `.pacnew`; te ostatnie możesz sprawdzić przez `sudo pacdiff`.
-
-## Opcjonalny harmonogram
-
-Jeśli masz zainstalowane usługi, wybierz **Włącz…** i potwierdź autoryzację.
-Timer uruchamia pacmana i Flatpak codziennie między 13:00 a 13:45; może
-nadrobić zaległy termin. AUR pozostaje ręczny. Wyłączenie harmonogramu nie
-przerywa aktualizacji w toku i nie wyłącza aktualizacji ręcznych.
-
-Nowa wersja usługi pomija termin, gdy na skonfigurowanym koncie już trwa
-ręczna aktualizacja uruchomiona z widżetu. Limit czasu dotyczy m.in. kopii
-Timeshift, ale systemd nie kończy pacmana po przekroczeniu limitu całej usługi.
-
-```bash
-systemctl list-timers arch-auto-update.timer
-journalctl -u arch-auto-update.service -n 200
-```
-
-## Wydanie ZIP
-
-Ustaw `KPlugin.Version` w `metadata.json`. GitHub Actions po wypchnięciu
-pasującego tagu (np. `v0.1.0`) publikuje ZIP z widżetem pod oboma
-identyfikatorami, osobny plik `.plasmoid` i archiwum źródeł dla AUR.
-Wydania `0.x` są oznaczane jako bety (pre-release). Do lokalnej weryfikacji
-uruchom `python3 build_zip.py`.
-ZIP nie zawiera usług, skryptów instalowanych jako root ani starego klucza
-aktualizacji.
-
-## Pakiety Arch
-
-### Repozytorium pacmana (beta)
-
-Repozytorium `[lunalith-beta]` zawiera dwie paczki podpisane kluczem wydawcy.
-Najpierw pobierz klucz publiczny i sprawdź jego pełny odcisk:
+The `[lunalith-beta]` repository provides two packages signed by the maintainer.
+Download the public key and inspect its full fingerprint:
 
 ```bash
 curl -fLO https://lunalith.github.io/arch-update-monitor/lunalith-beta.gpg
 gpg --show-keys --fingerprint lunalith-beta.gpg
 ```
 
-Oczekiwany odcisk to `CD51 FDA7 82BE 2171 D8DC F0B4 B160 F4C4 824C 83F0`.
-Przed dodaniem klucza do zaufanych porównaj odcisk z niezależnym, zaufanym
-źródłem. Po weryfikacji:
+The expected fingerprint is `CD51 FDA7 82BE 2171 D8DC F0B4 B160 F4C4 824C 83F0`.
+Compare it with an independent, trusted source before trusting the key. After
+verification:
 
 ```bash
 sudo pacman-key --add lunalith-beta.gpg
 sudo pacman-key --lsign-key CD51FDA782BE2171D8DCF0B4B160F4C4824C83F0
 ```
 
-Na końcu `/etc/pacman.conf`, **za oficjalnymi repozytoriami**, dodaj:
+At the end of `/etc/pacman.conf`, **after the official repositories**, add:
 
 ```ini
 [lunalith-beta]
@@ -126,64 +45,185 @@ SigLevel = Required TrustedOnly
 Server = https://lunalith.github.io/arch-update-monitor/beta
 ```
 
-Zainstaluj sam widżet przez `sudo pacman -Syu arch-update-monitor` albo dodaj
-do tego polecenia `arch-update-monitor-system`, jeśli chcesz też usługi.
-Kolejne bety dostaniesz przez zwykłe `sudo pacman -Syu`. Instalacja nie
-włącza harmonogramu. Przy przejściu z ZIP-a skorzystaj z instrukcji migracji
-poniżej.
+Install the widget with `sudo pacman -Syu arch-update-monitor`. Include
+`arch-update-monitor-system` in that command if you also want to run pacman
+inside the widget or schedule unattended updates. Installation does not enable
+the timer. Future betas arrive through `sudo pacman -Syu`. If you previously
+installed from a ZIP, follow the [migration steps](#migrate-from-a-zip-installation).
 
-### Budowanie lokalne
+### Widget only: ZIP or `.plasmoid`
 
-Na Arch Linux z `base-devel` uruchom `bash packaging/arch/build.sh --sign`
-(opcjonalnie dodaj `--key IDENTYFIKATOR`). `makepkg` sprawdza sumę lokalnego
-archiwum źródeł, uruchamia testy i zapisuje pakiety z podpisami `.sig` w
-`dist/arch/`. Do budowania opublikowanej wersji uruchom `makepkg` w
-`packaging/arch/`: ten przepis pobiera archiwum źródeł z wydania na GitHubie
-i weryfikuje jego SHA-256. Pakiety mają `epoch=1`, żeby pacman aktualizował
-również instalacje z wersji alfa z numerami `2.x`.
+Download the appropriate asset from
+[GitHub Releases](https://github.com/lunalith/arch-update-monitor/releases).
+Extract the ZIP, open the `arch-update-monitor-*` directory and run
+`bash install.sh` **without `sudo`** from your Plasma account. Alternatively,
+install the standalone `.plasmoid` through Plasma's widget picker or run
+`kpackagetool6 -t Plasma/Applet -i ./arch-update-monitor-VERSION.plasmoid`.
 
-- `arch-update-monitor` instaluje widżet w `/usr/share/plasma/plasmoids/`.
-- `arch-update-monitor-system` jest opcjonalny: dodaje usługi oraz
-  harmonogram, ale niczego nie uruchamia ani nie włącza automatycznie.
+The manual installation requires Arch Linux, Plasma 6, `kpackage`, `plasma5support`,
+`kirigami`, `python`, `pacman-contrib`, `konsole`, `procps-ng`, `polkit` and
+`util-linux`. To update pacman and AUR packages in Konsole, you also need `sudo`
+and a configured Timeshift. `paru` and Flatpak are optional.
 
-Zainstaluj wybrane pliki `.pkg.tar.zst` poleceniem `sudo pacman -U`. Jeśli
-pacman nie zna podpisu, zweryfikuj odcisk klucza wydawcy niezależnym kanałem
-i dodaj ten klucz do swojej bazy zaufania; nie wyłączaj weryfikacji podpisów.
+Add **System Updates** from Plasma's widget picker. New installations use
+`org.lunalith.updatemonitor`; the ZIP installer keeps the legacy
+`org.patryk.updatemonitor` ID if that's the one already installed.
+`bash install.sh --new-widget` installs the new ID alongside the old one.
+After updating, run `systemctl --user restart plasma-plasmashell.service`
+to reload the widget. To remove a manually installed widget, run
+`kpackagetool6 -t Plasma/Applet -r org.lunalith.updatemonitor` (use the legacy
+ID instead if applicable).
 
-Aby widżet mógł czytać log pacmana z panelu, dodaj konto do grupy
-`arch-update-monitor` i zaloguj się ponownie. Grupa daje dostęp do logu, nie
-zastępuje autoryzacji KDE. Do uruchamiania **harmonogramu** ustaw `UPDATE_UID`
-w `/etc/arch-auto-update.conf` na UID odpowiedniego użytkownika (sprawdź
-`id -u` na jego koncie); aktualizacja z panelu nie wymaga ustawiania UID.
-Jeśli pacman utworzy plik `.pacnew`, zachowaj lub scal swoje ustawienia.
+**Neither asset installs system services.** The built-in GitHub updaters
+and privileged ZIP installer have been retired. Updating the widget alone
+does not replace legacy services or remove their old updater from disk.
+Do not use **Update services** or automatic widget updates from older releases.
 
-### Publikowanie kolejnej bety
+## Manual updates
 
-Po zbudowaniu i podpisaniu obu pakietów z tej samej wersji uruchom
-`bash packaging/arch/repo.sh NOWY_KATALOG ODCISK_KLUCZA PAKIET_WIDŻETU PAKIET_USŁUG`.
-Skrypt sprawdza podpisy pakietów i podpisuje bazę. W osobnym drzewie roboczym
-gałęzi `gh-pages` skopiuj nowe pakiety, podpisy oraz bazy z tego katalogu,
-zachowując poprzednie pliki pakietów dla klientów ze starszą kopią bazy.
-Zatwierdź i wypchnij aktualizację `gh-pages`. Klucz prywatny pozostaje lokalnie.
+Click a package row to see its available version and locally installed metadata.
+The details for official Arch packages are read-only. For AUR and Flatpak,
+**Update this package** targets the selected package or Flatpak ref. Updating
+one AUR package still runs a full `pacman -Syu` before the AUR stage.
 
-### Migracja z wersji ZIP
+- **Update all** runs pacman and Flatpak in the widget if the system package
+  is installed, or opens Konsole for a full update with AUR review.
+- **Update source** updates the selected group. Official packages cannot be
+  updated individually because Arch does not support partial upgrades.
+- **Update Flatpak** covers system and user installations. You can update
+  individual AUR packages or Flatpaks from their rows. AUR updates always
+  follow a full `pacman -Syu`.
 
-Poczekaj, aż wszystkie aktualizacje się zakończą. Jeśli migrujesz usługi,
-zatrzymaj i wyłącz stary timer. Przed instalacją odłóż poza
-`/etc/systemd/system/` kopie `arch-auto-update.service`,
-`arch-update-panel.service` i `arch-auto-update.timer` z dawnego instalatora:
-inaczej przesłonią wersje z pakietu. Zachowaj `/etc/arch-auto-update.conf`.
-Po instalacji sprawdź `systemctl show -p FragmentPath` dla tych jednostek:
-powinny pochodzić z `/usr/lib/systemd/system/`. Włącz harmonogram ponownie
-tylko jeśli chcesz z niego korzystać. Stary mechanizm aktualizacji usług
-nie będzie potrzebny; po sprawdzeniu migracji administrator może wycofać
-`/usr/local/lib/arch-update-monitor/system-update` oraz związany z nim
-`release-key.gpg` i nieużywane kopie poleceń dawnej instalacji z `/usr/local/bin/`.
+Flatpak progress appears in the widget. Updating pacman there requires the
+system package and KDE authorization; this mode does not ask interactive
+package questions. Choose Konsole to answer prompts, review AUR changes, or
+update without the system service. **Journal** opens the scheduled update
+log. Set `NO_COLOR=1` to disable the widget helper's terminal colors.
 
-Przenieś starą lokalną kopię katalogu `org.lunalith.updatemonitor` poza
-`~/.local/share/plasma/plasmoids/` (lub odpowiedni `$XDG_DATA_HOME`) i
-uruchom ponownie Plasmę. Ten sam identyfikator zachowuje miejsce i ustawienia
-widżetu. Jeśli stary widżet ma identyfikator `org.patryk.updatemonitor`, dodaj
-nowy widżet do panelu ręcznie; to inny identyfikator.
+The updater requests a daily (`D`) Timeshift snapshot with no description
+before updating pacman. If the snapshot fails, package installation does
+not start. Set the retention in Timeshift under **Settings → Schedule →
+Daily**. Older snapshots described as `auto-update …` or `manual-update …`
+may be skipped by rotation.
 
-Licencja widżetu: GPL-3.0-or-later; jej tekst jest w `LICENSE.txt`.
+A logind inhibitor blocks ordinary shutdown and restart while pacman runs
+(including initramfs hooks) and during the AUR stage. It does not protect
+against a forced reboot. The widget never removes `db.lck`: it warns when
+the file exists but no pacman process was found.
+
+Pacman runs with `LC_ALL=C` so the updater can detect its error messages
+regardless of session language. A reported error counts as failure even when
+pacman exits with status zero. Packages may already have been installed:
+check the log and the initramfs build before restarting. The updater does
+not reboot, remove orphaned packages, or merge `.pacnew` files. You can
+review the latter with `sudo pacdiff`.
+
+## Optional scheduling
+
+Install `arch-update-monitor-system`, then set `UPDATE_UID` in
+`/etc/arch-auto-update.conf` to the UID of the account that should run
+scheduled updates (`id -u` on that account). Updates started inside the
+widget do not need `UPDATE_UID`. Review and merge any `.pacnew` files pacman
+creates. To let the widget read the in-panel pacman log, add your account to
+the `arch-update-monitor` group and sign out and back in. Group membership
+grants log access, not update authorization.
+
+Choose **Enable…** and confirm the KDE authorization dialog. The timer runs
+pacman and Flatpak daily between 13:00 and 13:45 and can catch up on a missed
+run. AUR stays manual. Disabling the timer does not interrupt an active run
+or disable manual updates.
+
+The service skips a run if a manual widget update is already active for the
+configured account. Timeshift preparation has a timeout, but there is no
+service-wide timeout that can kill a running pacman transaction.
+
+```bash
+systemctl list-timers arch-auto-update.timer
+journalctl -u arch-auto-update.service -n 200
+```
+
+## Migrate from a ZIP installation
+
+Wait for all updates to finish. If migrating services, stop and disable the
+old timer. Before installing the packages, move the old
+`arch-auto-update.service`, `arch-update-panel.service`, and
+`arch-auto-update.timer` out of `/etc/systemd/system/`; otherwise they will
+override the packaged versions. Keep `/etc/arch-auto-update.conf`.
+After installation, run `systemctl show -p FragmentPath` for each of those
+units and check that they now come from `/usr/lib/systemd/system/`. Re-enable
+the timer only if you want scheduled updates. Once the migration is verified,
+an administrator can retire `/usr/local/lib/arch-update-monitor/system-update`,
+its old `release-key.gpg`, and unused copies of legacy commands in
+`/usr/local/bin/`.
+
+Move the old `org.lunalith.updatemonitor` directory out of
+`~/.local/share/plasma/plasmoids/` (or the equivalent under `$XDG_DATA_HOME`)
+and restart Plasma. Keeping the same ID preserves the widget's placement and
+settings. If your old widget used `org.patryk.updatemonitor`, add the new
+widget to the panel manually; it is a separate ID.
+
+## Contribute a translation
+
+English is the source language. To add a language, copy `translations/pl.po`
+to `translations/<locale>.po`, set its language and plural rules, and replace
+the Polish `msgstr` entries with your translations. Leave untranslated entries
+empty so they fall back to English. Keep KDE placeholders (`%1`, `%2`) and
+Python placeholders (`{code}`, `{source}`, etc.) intact.
+
+Translate the name and description in the widget's `metadata.json` as well,
+using `Name[<locale>]` and `Description[<locale>]`. The build compiles every
+PO catalog with `msgfmt --check` and includes it in the ZIP, `.plasmoid`, and
+Arch widget package. Preview with your language selected in Plasma; sign out
+and back in after changing the session language.
+
+## Build and release
+
+With Python and GNU gettext installed:
+
+```bash
+python3 -B -m unittest discover -s tests
+python3 build_zip.py
+python3 build_zip.py --plasmoid
+```
+
+The ZIP contains only the unprivileged installer and widget files for both
+widget IDs. The standalone `.plasmoid` uses the current ID.
+
+On Arch with `base-devel` and the build dependencies in
+`packaging/arch/PKGBUILD`, run `bash packaging/arch/build.sh --sign`
+(optionally add `--key KEY_ID`). `makepkg` verifies the local source archive,
+runs the tests, and writes packages and `.sig` files to `dist/arch/`. To
+build an already published version, run `makepkg` from its tagged checkout's
+`packaging/arch/` directory. That recipe verifies the SHA-256 of the source
+archive downloaded from GitHub.
+
+`arch-update-monitor` installs the widget under `/usr/share/plasma/plasmoids/`.
+`arch-update-monitor-system` installs optional systemd units without starting
+or enabling them. Both use `epoch=1` so pacman upgrades historical `2.x`
+alpha installations. Install local packages with `sudo pacman -U`. If pacman
+does not trust the signature, verify the maintainer's key through an
+independent channel before adding it to your keyring. Do not disable
+signature verification.
+
+For a release, update `KPlugin.Version` in `metadata.json` and `pkgver` in
+`packaging/arch/PKGBUILD`. Generate the reproducible source TAR with
+`bash packaging/arch/source.sh`, update the recipe's source checksum, and
+regenerate `.SRCINFO` with `makepkg --printsrcinfo`. Push the matching tag
+(for example, `v0.2.0`). GitHub Actions verifies the version and checksum
+and publishes the ZIP, `.plasmoid`, and AUR source TAR. It marks `0.x`
+releases as prereleases.
+
+To publish a new beta to pacman, build and sign both packages from the same
+release, then run:
+
+```bash
+bash packaging/arch/repo.sh OUTPUT_DIR KEY_FINGERPRINT WIDGET_PACKAGE SYSTEM_PACKAGE
+```
+
+The script verifies the package signatures and signs the repository database.
+In a separate `gh-pages` worktree, copy the new packages, signatures, and
+databases from `OUTPUT_DIR`. Keep the previous package files for clients
+that still have an older database. Commit and push `gh-pages`. The private
+key stays local.
+
+License: GPL-3.0-or-later. See `LICENSE.txt`.

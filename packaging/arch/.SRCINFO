@@ -1,5 +1,5 @@
 pkgbase = arch-update-monitor
-	pkgver = 0.1.0
+	pkgver = 0.2.0
 	pkgrel = 1
 	epoch = 1
 	url = https://github.com/lunalith/arch-update-monitor
@@ -20,8 +20,9 @@ pkgbase = arch-update-monitor
 	makedepends = pacman
 	makedepends = timeshift
 	makedepends = util-linux
-	source = https://github.com/lunalith/arch-update-monitor/releases/download/v0.1.0/arch-update-monitor-0.1.0.tar
-	sha256sums = 3d568e5dff99aa2b3efa428059c2a47b40b56c34e2a4c8f0dc1f64a64f2b74e2
+	makedepends = gettext
+	source = https://github.com/lunalith/arch-update-monitor/releases/download/v0.2.0/arch-update-monitor-0.2.0.tar
+	sha256sums = a1da048c5f626ef162fcbadf8ac3532a00fb1659b87fb62ba97f4a262fc8d084
 
 pkgname = arch-update-monitor
 	pkgdesc = Plasma widget for Arch Linux, AUR and Flatpak updates

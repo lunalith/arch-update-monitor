@@ -1,0 +1,521 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Arch Update Monitor\n"
+"PO-Revision-Date: 2026-12-27 00:00+0000\n"
+"Last-Translator: Arch Update Monitor contributors\n"
+"Language-Team: Polish\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "General"
+msgstr "Ogólne"
+
+msgid "Widget language"
+msgstr "Język widżetu"
+
+msgid "Widget language:"
+msgstr "Język widżetu:"
+
+msgid "Follow Plasma"
+msgstr "Zgodnie z ustawieniami Plasmy"
+
+msgid "Check interval (minutes):"
+msgstr "Interwał sprawdzania (minuty):"
+
+msgid "Update check interval (minutes)"
+msgstr "Interwał sprawdzania aktualizacji (minuty)"
+
+msgid "Dim the icon when there are no updates"
+msgstr "Przygasz ikonę, gdy brak aktualizacji"
+
+msgid "Repositories"
+msgstr "Repozytoria"
+
+msgid "AUR"
+msgstr "AUR"
+
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgid "System"
+msgstr "System"
+
+msgid "User"
+msgstr "Użytkownik"
+
+#, kde-format
+msgid "%1: %2"
+msgstr "%1: %2"
+
+#, kde-format
+msgid "%1*"
+msgstr "%1*"
+
+#, kde-format
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "Starting scheduled update"
+msgstr "Uruchamianie automatu"
+
+msgid "Waiting for the pacman database"
+msgstr "Oczekiwanie na bazę pacmana"
+
+msgid "Creating a Timeshift snapshot"
+msgstr "Tworzenie kopii Timeshift"
+
+msgid "Updating official repositories"
+msgstr "Aktualizowanie oficjalnych repozytoriów"
+
+msgid "Updating Flatpak"
+msgstr "Aktualizowanie Flatpak"
+
+msgid "Saving the summary"
+msgstr "Zapisywanie podsumowania"
+
+msgid "Manual update in the widget"
+msgstr "Ręczna aktualizacja z panelu"
+
+msgid "Manual update in the terminal"
+msgstr "Ręczna aktualizacja w terminalu"
+
+msgid "Pacman is running outside the widget"
+msgstr "Pacman działa poza widżetem"
+
+msgid "Building packages"
+msgstr "Budowanie pakietów"
+
+msgid "Starting update…"
+msgstr "Uruchamianie aktualizacji…"
+
+msgid "Pacman database is locked (db.lck)"
+msgstr "Blokada bazy pacmana (db.lck)"
+
+msgid "Checking for updates…"
+msgstr "Sprawdzanie aktualizacji…"
+
+msgid "Could not check all sources"
+msgstr "Nie udało się sprawdzić wszystkich źródeł"
+
+msgid "System Updates"
+msgstr "Aktualizacje systemu"
+
+#, kde-format
+msgid "Available updates: %1"
+msgstr "Dostępne aktualizacje: %1"
+
+msgid "No updates found"
+msgstr "Nie znaleziono aktualizacji"
+
+msgid "Pacman is not running. Check whether an update was interrupted."
+msgstr "Nie wykryto pacmana. Sprawdź, czy aktualizacja nie została przerwana."
+
+msgid "The kernel has changed. Check the update result before restarting."
+msgstr "Zmieniono jądro. Przed restartem sprawdź wynik aktualizacji."
+
+msgid "Scheduled updates enabled: pacman and Flatpak"
+msgstr "Harmonogram włączony: pacman i Flatpak"
+
+msgid "Scheduled updates disabled. Manual updates are available."
+msgstr "Harmonogram wyłączony. Aktualizacje ręczne są dostępne."
+
+#, kde-format
+msgid "Exit code: %1"
+msgstr "Kod wyjścia: %1"
+
+msgid "Make sure Timeshift is installed and that you approved the authorization request."
+msgstr "Sprawdź, czy Timeshift jest zainstalowany i potwierdzono autoryzację."
+
+#, kde-format
+msgid "Could not open Timeshift: %1"
+msgstr "Nie udało się otworzyć Timeshift: %1"
+
+msgid "The operation was not authorized or access was denied."
+msgstr "Nie potwierdzono operacji lub odmówiono dostępu."
+
+#, kde-format
+msgid "The command failed (exit code %1)."
+msgstr "Polecenie nie powiodło się (kod %1)."
+
+#, kde-format
+msgid "Last scheduled update: completed • %1"
+msgstr "Ostatni automat: zakończony • %1"
+
+#, kde-format
+msgid "Last scheduled update: partially failed • %1"
+msgstr "Ostatni automat: częściowo nieudany • %1"
+
+#, kde-format
+msgid "Last scheduled update: failed • %1"
+msgstr "Ostatni automat: błąd • %1"
+
+msgid "Check for updates"
+msgstr "Sprawdź aktualizacje"
+
+msgid "The pacman database is locked (db.lck), but no pacman process was found. If an update was interrupted, check its result and the initramfs before restarting."
+msgstr "Baza pacmana jest zablokowana (db.lck), ale nie wykryto procesu pacman. Jeśli aktualizacja została przerwana, przed restartem sprawdź jej wynik i stan initramfs."
+
+msgid "The running kernel's modules are missing. Restart only after confirming that the update, including the initramfs build, finished without errors."
+msgstr "Brak modułów uruchomionego jądra. Zrestartuj system dopiero po potwierdzeniu, że aktualizacja, w tym budowanie initramfs, zakończyła się bez błędów."
+
+msgid "Update Flatpak"
+msgstr "Aktualizuj Flatpak"
+
+msgid "Update source"
+msgstr "Aktualizuj źródło"
+
+msgid "Packages from official repositories are updated together."
+msgstr "Oficjalne repozytoria aktualizują się razem."
+
+msgid "Run a full pacman upgrade first, then review AUR changes in the terminal."
+msgstr "Najpierw pełny pacman, potem przegląd zmian AUR w terminalu."
+
+msgid "Combined list of system and user installations."
+msgstr "Wspólna lista instalacji systemowej i użytkownika."
+
+#, kde-format
+msgid "Source error: %1"
+msgstr "Błąd źródła: %1"
+
+msgid "Unconfirmed"
+msgstr "Niepotwierdzone"
+
+#, kde-format
+msgid "Update %1 (%2)"
+msgstr "Aktualizuj %1 (%2)"
+
+#, kde-format
+msgid "Update %1"
+msgstr "Aktualizuj %1"
+
+msgid "No updates from this source."
+msgstr "Brak aktualizacji w tym źródle."
+
+msgid "The package manager for this source is not installed."
+msgstr "Brak menedżera tego źródła."
+
+msgid "The package list is unavailable."
+msgstr "Lista pakietów jest niedostępna."
+
+msgid "Checking packages…"
+msgstr "Sprawdzanie pakietów…"
+
+msgid "No data yet."
+msgstr "Brak danych."
+
+#, kde-format
+msgid "Last successful check: %1"
+msgstr "Ostatni poprawny odczyt: %1"
+
+#, kde-format
+msgid "Checked: %1"
+msgstr "Sprawdzono: %1"
+
+msgid "In the widget: pacman and Flatpak without package prompts. Open Konsole to review AUR as part of the update."
+msgstr "W panelu: pacman i Flatpak bez pytań o pakiety. Wszystko z przeglądem AUR otwórz w Konsole."
+
+msgid "In the widget: a full pacman upgrade without package prompts, after a Timeshift snapshot. Use Konsole to answer prompts."
+msgstr "W panelu: pełny pacman bez pytań o pakiety, po kopii Timeshift. Aby odpowiadać na pytania, użyj Konsole."
+
+msgid "Cancel"
+msgstr "Anuluj"
+
+msgid "Update all with AUR in Konsole"
+msgstr "Wszystko z AUR w Konsole"
+
+msgid "Konsole"
+msgstr "Konsole"
+
+msgid "Run in widget"
+msgstr "Uruchom w panelu"
+
+msgid "Update all"
+msgstr "Aktualizuj wszystko"
+
+msgid "Packages"
+msgstr "Pakiety"
+
+msgid "Output"
+msgstr "Przebieg"
+
+msgid "Journal"
+msgstr "Dziennik"
+
+msgid "Scheduled system updates"
+msgstr "Automatyczne aktualizacje systemu"
+
+msgid "Enabled"
+msgstr "Włączony"
+
+msgid "Disabled"
+msgstr "Wyłączony"
+
+msgid "Disable"
+msgstr "Wyłącz"
+
+msgid "Enable…"
+msgstr "Włącz…"
+
+msgid "A legacy scheduler is active. Migrate the service first."
+msgstr "Aktywny jest stary automat. Wymagana migracja usługi."
+
+msgid "Scheduled updates require the system service."
+msgstr "Automat wymaga zainstalowanej usługi systemowej."
+
+msgid "Daily from 13:00 to 13:45: pacman and Flatpak, no AUR. Enabling may start a missed update."
+msgstr "Codziennie 13:00–13:45: pacman i Flatpak, bez AUR. Zaległy termin może ruszyć po włączeniu."
+
+#, kde-format
+msgid "Next scheduled update: %1 • AUR is always manual."
+msgstr "Następny termin: %1 • AUR zawsze ręcznie."
+
+msgid "The schedule covers pacman and Flatpak. Disabling it does not prevent manual updates."
+msgstr "Harmonogram dotyczy pacmana i Flatpak. Wyłączenie nie blokuje aktualizacji ręcznych."
+
+msgid "Timeshift snapshots"
+msgstr "Kopie Timeshift"
+
+msgid "Open Timeshift. Set the number of snapshots in Settings → Schedule."
+msgstr "Otwórz Timeshift. Liczbę kopii ustawisz w Ustawienia → Harmonogram."
+
+msgid "Confirm enabling"
+msgstr "Potwierdź włączenie"
+
+msgid "Update output"
+msgstr "Przebieg aktualizacji"
+
+msgid "In progress"
+msgstr "W toku"
+
+msgid "Completed"
+msgstr "Zakończono"
+
+msgid "Not completed"
+msgstr "Nie ukończono"
+
+msgid "Waiting for results or the system authorization dialog…"
+msgstr "Oczekiwanie na wynik lub systemowe okno autoryzacji…"
+
+msgid "All sources"
+msgstr "Wszystkie źródła"
+
+msgid "Official repositories"
+msgstr "Oficjalne repozytoria"
+
+msgid "AUR after a full repository upgrade"
+msgstr "AUR po pełnej aktualizacji repozytoriów"
+
+msgid "Flatpak · system installation"
+msgstr "Flatpak · instalacja systemowa"
+
+msgid "Flatpak · user installation"
+msgstr "Flatpak · instalacja użytkownika"
+
+msgid "Lunalith | System Updates"
+msgstr "Lunalith | Aktualizacje systemu"
+
+#, python-brace-format
+msgid "Exit code: {code}"
+msgstr "Kod wyjścia: {code}"
+
+#, python-brace-format
+msgid "Unexpected output: {line}"
+msgstr "Nierozpoznany wynik: {line}"
+
+#, python-brace-format
+msgid "Unexpected Flatpak output: {line}"
+msgstr "Nierozpoznany wynik Flatpak: {line}"
+
+#, python-brace-format
+msgid "Command not found: {binary}."
+msgstr "Brak polecenia {binary}."
+
+#, python-brace-format
+msgid "Timed out waiting for {binary}."
+msgstr "Przekroczono czas oczekiwania: {binary}."
+
+#, python-brace-format
+msgid "No systemd properties for {unit}."
+msgstr "Brak właściwości systemd dla {unit}."
+
+msgid "invalid format"
+msgstr "nieprawidłowy format"
+
+#, python-brace-format
+msgid "Saved update status: {error}"
+msgstr "Zapis przebiegu: {error}"
+
+msgid "Invalid lock file in the session directory."
+msgstr "Nieprawidłowy plik blokady w katalogu sesji."
+
+#, python-brace-format
+msgid "Update output: {error}"
+msgstr "Podgląd przebiegu: {error}"
+
+msgid "Stopped following update output."
+msgstr "Przerwano podgląd przebiegu."
+
+msgid "The update was interrupted."
+msgstr "Przebieg nie został ukończony (przerwany)."
+
+#, python-brace-format
+msgid "The update did not complete ({result})."
+msgstr "Przebieg nie został ukończony ({result})."
+
+#, python-brace-format
+msgid "Manual update status: {error}"
+msgstr "Stan aktualizacji ręcznej: {error}"
+
+#, python-brace-format
+msgid "Panel service: {error}"
+msgstr "Usługa panelu: {error}"
+
+msgid "Invalid pacman database path."
+msgstr "Nieprawidłowa ścieżka bazy pacmana."
+
+#, python-brace-format
+msgid "Pacman status: {error}"
+msgstr "Stan pacmana: {error}"
+
+msgid "Invalid package identifier."
+msgstr "Nieprawidłowy identyfikator pakietu."
+
+msgid "An update service is already running. Wait for it to finish."
+msgstr "Usługa aktualizacji już działa. Poczekaj na jej zakończenie."
+
+msgid "Another update is already running."
+msgstr "Inna aktualizacja już trwa."
+
+#, python-brace-format
+msgid "Package: {target}"
+msgstr "Pakiet: {target}"
+
+msgid "Interactive mode · messages and prompts come from the package managers."
+msgstr "Tryb interaktywny · komunikaty i pytania pochodzą z menedżerów pakietów."
+
+msgid "The XDG_RUNTIME_DIR session directory is missing."
+msgstr "Brak katalogu sesji XDG_RUNTIME_DIR."
+
+msgid "Timeshift is not installed. Installation did not start."
+msgstr "Brak Timeshift. Nie rozpoczęto instalacji."
+
+msgid "Timeshift snapshot"
+msgstr "Kopia Timeshift"
+
+msgid "No Timeshift snapshot was created. Installation did not start."
+msgstr "Nie utworzono kopii Timeshift. Nie rozpoczęto instalacji."
+
+msgid "Official repositories · pacman"
+msgstr "Oficjalne repozytoria · pacman"
+
+msgid "Could not verify that the pacman upgrade succeeded. Check the log before restarting."
+msgstr "Nie potwierdzono poprawnego przebiegu aktualizacji pacmana. Sprawdź log przed restartem."
+
+msgid "An AUR update is running."
+msgstr "Trwa aktualizacja AUR."
+
+msgid "Skipped AUR: paru is not installed."
+msgstr "AUR pominięto: paru nie jest zainstalowany."
+
+msgid "Skipped Flatpak: it is not installed."
+msgstr "Flatpak pominięto: nie jest zainstalowany."
+
+msgid "Stage completed."
+msgstr "Etap zakończony."
+
+#, python-brace-format
+msgid "The command exited with code {code}."
+msgstr "Polecenie zakończyło się kodem {code}."
+
+msgid "ERROR"
+msgstr "BŁĄD"
+
+#, python-brace-format
+msgid "Stages completed: {done}/{total}. Not completed: {failed}."
+msgstr "Ukończone etapy: {done}/{total}. Nie ukończono: {failed}."
+
+#, python-brace-format
+msgid "Update finished. Stages completed: {done}/{total}."
+msgstr "Przebieg zakończony. Ukończone etapy: {done}/{total}."
+
+msgid "To review configuration files, run: sudo pacdiff"
+msgstr "Pliki konfiguracyjne możesz sprawdzić przez: sudo pacdiff"
+
+msgid "Scheduled update journal"
+msgstr "Dziennik aktualizacji automatycznych"
+
+#, python-brace-format
+msgid "Last 200 entries for {unit}."
+msgstr "Ostatnie 200 wpisów usługi {unit}."
+
+#, python-brace-format
+msgid "Could not read the journal (exit code {code})."
+msgstr "Nie odczytano dziennika (kod {code})."
+
+msgid "STAGE"
+msgstr "ETAP"
+
+msgid "Install the system package or use Konsole."
+msgstr "Zainstaluj część systemową lub użyj Konsole."
+
+msgid "Pacman — approve the KDE authorization dialog"
+msgstr "Pacman — potwierdź w systemowym oknie KDE"
+
+#, python-brace-format
+msgid "Pacman did not complete (exit code {code})."
+msgstr "Pacman nie zakończył przebiegu (kod {code})."
+
+#, python-brace-format
+msgid "Flatpak did not complete (exit code {code}). You can use Konsole."
+msgstr "Flatpak nie ukończył przebiegu (kod {code}). Możesz użyć Konsole."
+
+msgid "Lunalith | Arch Linux System Updates"
+msgstr "Lunalith | Aktualizacje systemu Arch Linux"
+
+msgid "Show the scheduled update journal."
+msgstr "Pokaż dziennik automatycznych aktualizacji."
+
+msgid "A target requires --update, --panel-update or --details."
+msgstr "Cel wymaga --update, --panel-update lub --details."
+
+msgid "Package details"
+msgstr "Szczegóły pakietu"
+
+msgid "Loading package details…"
+msgstr "Wczytywanie szczegółów pakietu…"
+
+#, kde-format
+msgid "Could not load package details: %1"
+msgstr "Nie udało się wczytać szczegółów pakietu: %1"
+
+msgid "Close"
+msgstr "Zamknij"
+
+msgid "Update this package"
+msgstr "Aktualizuj ten pakiet"
+
+#, python-brace-format
+msgid "Manual update · {source}"
+msgstr "Aktualizacja ręczna · {source}"
+
+msgid "INTERRUPTED"
+msgstr "PRZERWANO"
+
+msgid "Update stopped."
+msgstr "Zatrzymano przebieg."
+
+#, python-brace-format
+msgid "Could not start the update: {error}"
+msgstr "Nie można uruchomić aktualizacji: {error}"
+
+msgid "The manual update was interrupted."
+msgstr "Przerwano ręczną aktualizację."
+
+msgid "A pacman upgrade and its hooks are running."
+msgstr "Trwa aktualizacja pacmana i wykonywanie hooków."
+
+msgid "Pacman reported an error despite completing the transaction. Check the log, including the initramfs build, before restarting."
+msgstr "Pacman zgłosił błąd mimo zakończenia transakcji. Sprawdź log, w tym wynik budowania initramfs, przed restartem."

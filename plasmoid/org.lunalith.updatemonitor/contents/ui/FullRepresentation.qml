@@ -23,11 +23,11 @@ Item {
         const last = monitor.last;
         switch (last.state) {
         case "success":
-            return i18n("Ostatni automat: zakończony • %1", monitor.timeText(last.finished));
+            return page.monitor.translate("Last scheduled update: completed • %1", monitor.timeText(last.finished));
         case "warning":
-            return i18n("Ostatni automat: częściowo nieudany • %1", last.message || "");
+            return page.monitor.translate("Last scheduled update: partially failed • %1", last.message || "");
         case "failed":
-            return i18n("Ostatni automat: błąd • %1", last.message || "");
+            return page.monitor.translate("Last scheduled update: failed • %1", last.message || "");
         default:
             return "";
         }
@@ -46,6 +46,94 @@ Item {
         } else {
             showOutput = true;
             monitor.runPanelUpdate(kind, target);
+        }
+    }
+
+    function canUpdatePackage(kind, target) {
+        const source = monitor.source(kind);
+        return kind !== "official" && !monitor.updating && !monitor.checkError
+            && (!monitor.pacmanLock || kind === "flatpak_system" || kind === "flatpak_user")
+            && source.state === "ok" && source.items.some(item => (item.target || item.name) === target);
+    }
+
+    function showPackageDetails(kind, item) {
+        packageDetails.kind = kind;
+        packageDetails.selected = item;
+        monitor.requestDetails(kind, packageDetails.target);
+        packageDetails.open();
+    }
+
+    QQC2.Dialog {
+        id: packageDetails
+
+        property string kind: ""
+        property var selected: null
+        readonly property string target: selected?.target || selected?.name || ""
+
+        parent: page
+        anchors.centerIn: parent
+        width: page.width - 2 * Kirigami.Units.largeSpacing
+        height: Math.min(page.height - 2 * Kirigami.Units.largeSpacing, Kirigami.Units.gridUnit * 27)
+        title: page.monitor.translate("Package details")
+        modal: true
+        focus: true
+        onClosed: page.monitor.clearDetails()
+
+        contentItem: ColumnLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Heading {
+                Layout.fillWidth: true
+                level: 3
+                text: packageDetails.selected?.name || ""
+                textFormat: Text.PlainText
+                wrapMode: Text.WrapAnywhere
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: [packageDetails.selected?.scope, packageDetails.selected?.stale ? page.monitor.translate("Unconfirmed") : "",
+                       packageDetails.selected?.detail].filter(Boolean).join(" • ")
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                visible: packageDetails.kind === "aur"
+                text: page.monitor.translate("Run a full pacman upgrade first, then review AUR changes in the terminal.")
+                wrapMode: Text.Wrap
+            }
+            QQC2.ScrollView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: availableWidth
+                clip: true
+
+                QQC2.TextArea {
+                    readOnly: true
+                    selectByMouse: true
+                    textFormat: TextEdit.PlainText
+                    wrapMode: TextEdit.Wrap
+                    text: page.monitor.detailsRequest ? page.monitor.translate("Loading package details…")
+                        : page.monitor.detailsError ? page.monitor.translate("Could not load package details: %1", page.monitor.detailsError)
+                        : page.monitor.detailsText
+                }
+            }
+        }
+        footer: QQC2.DialogButtonBox {
+            QQC2.Button {
+                text: page.monitor.translate("Close")
+                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.RejectRole
+            }
+            QQC2.Button {
+                text: page.monitor.translate("Update this package")
+                visible: packageDetails.kind !== "official"
+                enabled: page.canUpdatePackage(packageDetails.kind, packageDetails.target)
+                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.ActionRole
+                onClicked: {
+                    packageDetails.close();
+                    page.chooseUpdate(packageDetails.kind, packageDetails.target);
+                }
+            }
         }
     }
 
@@ -104,7 +192,7 @@ Item {
                     Kirigami.Heading {
                         Layout.fillWidth: true
                         level: 2
-                        text: i18n("Aktualizacje systemu")
+                        text: page.monitor.translate("System Updates")
                         elide: Text.ElideRight
                     }
                     PlasmaComponents.Label {
@@ -122,7 +210,7 @@ Item {
                 PlasmaComponents.ToolButton {
                     icon.source: page.monitor.refreshIcon
                     icon.color: "white"
-                    text: i18n("Sprawdź aktualizacje")
+                    text: page.monitor.translate("Check for updates")
                     display: PlasmaComponents.ToolButton.IconOnly
                     enabled: !page.monitor.checking && !page.monitor.updating
                     onClicked: page.monitor.refresh()
@@ -146,13 +234,13 @@ Item {
             Layout.fillWidth: true
             visible: page.monitor.pacmanLock
             type: Kirigami.MessageType.Warning
-            text: i18n("Baza pacmana jest zablokowana (db.lck), ale nie wykryto procesu pacman. Jeśli aktualizacja została przerwana, przed restartem sprawdź jej wynik i stan initramfs.")
+            text: page.monitor.translate("The pacman database is locked (db.lck), but no pacman process was found. If an update was interrupted, check its result and the initramfs before restarting.")
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: page.monitor.reboot
             type: Kirigami.MessageType.Warning
-            text: i18n("Brak modułów uruchomionego jądra. Zrestartuj system dopiero po potwierdzeniu, że aktualizacja, w tym budowanie initramfs, zakończyła się bez błędów.")
+            text: page.monitor.translate("The running kernel's modules are missing. Restart only after confirming that the update, including the initramfs build, finished without errors.")
         }
 
         QQC2.TabBar {
@@ -177,11 +265,12 @@ Item {
                 delegate: QQC2.TabButton {
                     id: tab
                     required property var modelData
+                    readonly property string title: page.monitor.translate(modelData.label)
                     readonly property var source: page.monitor.source(modelData.key)
                     readonly property int count: page.monitor.items(modelData.key).length
-                    readonly property string countText: source?.state === "ok" ? String(count) : source?.state === "error" ? (count ? i18n("%1*", count) : "!") : "—"
+                    readonly property string countText: source?.state === "ok" ? String(count) : source?.state === "error" ? (count ? page.monitor.translate("%1*", count) : "!") : "—"
 
-                    text: i18n("%1 (%2)", modelData.label, countText)
+                    text: page.monitor.translate("%1 (%2)", title, countText)
                     hoverEnabled: true
                     padding: Kirigami.Units.smallSpacing
                     width: Math.max(0, (tabs.availableWidth - (tabs.count - 1) * tabs.spacing) / Math.max(1, tabs.count))
@@ -205,7 +294,7 @@ Item {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
-                            text: tab.modelData.label
+                            text: tab.title
                             font: Kirigami.Theme.smallFont
                             elide: Text.ElideRight
                         }
@@ -232,26 +321,26 @@ Item {
                         Kirigami.Heading {
                             Layout.fillWidth: true
                             level: 4
-                            text: page.category.label
+                            text: page.monitor.translate(page.category.label)
                             elide: Text.ElideRight
                         }
                         PlasmaComponents.Button {
                             icon.source: page.monitor.updateIcon
                             icon.color: "white"
-                            text: page.category.key === "flatpak" ? i18n("Aktualizuj Flatpak") : i18n("Aktualizuj źródło")
+                            text: page.category.key === "flatpak" ? page.monitor.translate("Update Flatpak") : page.monitor.translate("Update source")
                             enabled: !page.monitor.updating && (!page.monitor.pacmanLock || page.category.key === "flatpak") && page.sourceData.state !== "disabled"
                             onClicked: page.chooseUpdate(page.category.key, "")
                         }
                     }
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
-                        text: page.category.key === "official" ? i18n("Oficjalne repozytoria aktualizują się razem.") : page.category.key === "aur" ? i18n("Najpierw pełny pacman, potem przegląd zmian AUR w terminalu.") : i18n("Wspólna lista instalacji systemowej i użytkownika.")
+                        text: page.category.key === "official" ? page.monitor.translate("Packages from official repositories are updated together.") : page.category.key === "aur" ? page.monitor.translate("Run a full pacman upgrade first, then review AUR changes in the terminal.") : page.monitor.translate("Combined list of system and user installations.")
                         font: Kirigami.Theme.smallFont
                         wrapMode: Text.WordWrap
                     }
                     Repeater {
                         model: page.sourceData.errors || (page.sourceData.state === "error"
-                            ? [i18n("Błąd źródła: %1", page.sourceData.message || "")] : [])
+                            ? [page.monitor.translate("Source error: %1", page.sourceData.message || "")] : [])
                         delegate: PlasmaComponents.Label {
                             required property string modelData
                             Layout.fillWidth: true
@@ -279,33 +368,56 @@ Item {
                                 model: page.packages
                                 boundsBehavior: Flickable.StopAtBounds
                                 reuseItems: true
-                                delegate: Rectangle {
+                                delegate: QQC2.ItemDelegate {
                                     id: row
                                     required property int index
                                     required property var modelData
                                     readonly property string sourceKey: modelData.source || page.category.key
                                     width: scroll.availableWidth
-                                    height: rowContent.implicitHeight + Kirigami.Units.smallSpacing * 2
-                                    radius: Kirigami.Units.smallSpacing
-                                    color: index % 2 ? "transparent" : page.monitor.tint(Kirigami.Theme.textColor, 0.045)
+                                    implicitHeight: rowContent.implicitHeight + topPadding + bottomPadding
+                                    padding: Kirigami.Units.smallSpacing
+                                    text: modelData.name
+                                    onClicked: page.showPackageDetails(sourceKey, modelData)
+                                    background: Rectangle {
+                                        radius: Kirigami.Units.smallSpacing
+                                        color: row.hovered || row.visualFocus ? page.monitor.tint(page.accent, 0.16)
+                                            : row.index % 2 ? "transparent" : page.monitor.tint(Kirigami.Theme.textColor, 0.045)
+                                    }
 
-                                    RowLayout {
+                                    contentItem: RowLayout {
                                         id: rowContent
-                                        anchors.fill: parent
-                                        anchors.margins: Kirigami.Units.smallSpacing
+
+                                        Item {
+                                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                            Layout.preferredHeight: Layout.preferredWidth
+
+                                            Kirigami.Icon {
+                                                anchors.fill: parent
+                                                visible: appIcon.status !== Kirigami.Icon.Ready || !row.modelData.icon
+                                                source: Qt.resolvedUrl("../images/package.svg")
+                                                isMask: true
+                                                color: Kirigami.Theme.textColor
+                                            }
+                                            Kirigami.Icon {
+                                                id: appIcon
+                                                anchors.fill: parent
+                                                source: row.modelData.icon || ""
+                                                fallback: ""
+                                            }
+                                        }
 
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             spacing: 0
                                             PlasmaComponents.Label {
                                                 Layout.fillWidth: true
-                                                text: row.modelData.name
+                                                text: row.text
                                                 textFormat: Text.PlainText
                                                 elide: Text.ElideRight
                                             }
                                             PlasmaComponents.Label {
                                                 Layout.fillWidth: true
-                                                text: [row.modelData.scope, row.modelData.stale ? i18n("Niepotwierdzone") : "",
+                                                text: [row.modelData.scope, row.modelData.stale ? page.monitor.translate("Unconfirmed") : "",
                                                        row.modelData.detail].filter(Boolean).join(" • ")
                                                 textFormat: Text.PlainText
                                                 font: Kirigami.Theme.smallFont
@@ -315,13 +427,12 @@ Item {
                                         }
                                         PlasmaComponents.ToolButton {
                                             visible: page.category.key !== "official"
-                                            enabled: !page.monitor.updating && (!page.monitor.pacmanLock || page.category.key === "flatpak")
-                                                && page.monitor.source(row.sourceKey).state === "ok" && !page.monitor.checkError
+                                            enabled: page.canUpdatePackage(row.sourceKey, row.modelData.target || row.modelData.name)
                                             icon.source: page.monitor.updateIcon
                                             icon.color: "white"
                                             text: row.modelData.scope
-                                                ? i18n("Aktualizuj %1 (%2)", row.modelData.name, row.modelData.scope)
-                                                : i18n("Aktualizuj %1", row.modelData.name)
+                                                ? page.monitor.translate("Update %1 (%2)", row.modelData.name, row.modelData.scope)
+                                                : page.monitor.translate("Update %1", row.modelData.name)
                                             display: PlasmaComponents.ToolButton.IconOnly
                                             onClicked: page.chooseUpdate(row.sourceKey, row.modelData.target || row.modelData.name)
                                             PlasmaComponents.ToolTip.text: text
@@ -341,13 +452,13 @@ Item {
                             text: {
                                 switch (page.sourceData.state) {
                                 case "ok":
-                                    return i18n("Brak aktualizacji w tym źródle.");
+                                    return page.monitor.translate("No updates from this source.");
                                 case "disabled":
-                                    return i18n("Brak menedżera tego źródła.");
+                                    return page.monitor.translate("The package manager for this source is not installed.");
                                 case "error":
-                                    return i18n("Lista pakietów jest niedostępna.");
+                                    return page.monitor.translate("The package list is unavailable.");
                                 default:
-                                    return page.monitor.checking ? i18n("Sprawdzanie pakietów…") : i18n("Brak danych.");
+                                    return page.monitor.checking ? page.monitor.translate("Checking packages…") : page.monitor.translate("No data yet.");
                                 }
                             }
                         }
@@ -355,7 +466,7 @@ Item {
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
                         visible: !!page.sourceData.checked
-                        text: page.sourceData.state === "error" || page.monitor.checkError ? i18n("Ostatni poprawny odczyt: %1", page.monitor.timeText(page.sourceData.checked)) : i18n("Sprawdzono: %1", page.monitor.timeText(page.sourceData.checked))
+                        text: page.sourceData.state === "error" || page.monitor.checkError ? page.monitor.translate("Last successful check: %1", page.monitor.timeText(page.sourceData.checked)) : page.monitor.translate("Checked: %1", page.monitor.timeText(page.sourceData.checked))
                         font: Kirigami.Theme.smallFont
                         opacity: 0.8
                     }
@@ -377,16 +488,16 @@ Item {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: page.pendingUpdate === "all" ? i18n("W panelu: pacman i Flatpak bez pytań o pakiety. Wszystko z przeglądem AUR otwórz w Konsole.") : i18n("W panelu: pełny pacman bez pytań o pakiety, po kopii Timeshift. Aby odpowiadać na pytania, użyj Konsole.")
+                text: page.pendingUpdate === "all" ? page.monitor.translate("In the widget: pacman and Flatpak without package prompts. Open Konsole to review AUR as part of the update.") : page.monitor.translate("In the widget: a full pacman upgrade without package prompts, after a Timeshift snapshot. Use Konsole to answer prompts.")
             }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 PlasmaComponents.Button {
-                    text: i18n("Anuluj")
+                    text: page.monitor.translate("Cancel")
                     onClicked: page.pendingUpdate = ""
                 }
                 PlasmaComponents.Button {
-                    text: page.pendingUpdate === "all" ? i18n("Wszystko z AUR w Konsole") : i18n("Konsole")
+                    text: page.pendingUpdate === "all" ? page.monitor.translate("Update all with AUR in Konsole") : page.monitor.translate("Konsole")
                     enabled: !page.monitor.updating && !page.monitor.pacmanLock
                     onClicked: {
                         const kind = page.pendingUpdate;
@@ -395,7 +506,7 @@ Item {
                     }
                 }
                 PlasmaComponents.Button {
-                    text: i18n("Uruchom w panelu")
+                    text: page.monitor.translate("Run in widget")
                     enabled: !page.monitor.updating && !page.monitor.pacmanLock
                     onClicked: {
                         const kind = page.pendingUpdate;
@@ -412,7 +523,7 @@ Item {
             QQC2.Button {
                 id: updateAll
                 Layout.fillWidth: true
-                text: i18n("Aktualizuj wszystko")
+                text: page.monitor.translate("Update all")
                 enabled: !page.monitor.updating && !page.monitor.pacmanLock
                 hoverEnabled: true
                 padding: Kirigami.Units.largeSpacing
@@ -432,13 +543,13 @@ Item {
             }
             PlasmaComponents.Button {
                 visible: page.showOutput || page.monitor.panelPending || !!page.monitor.panelRun.state
-                text: page.showOutput ? i18n("Pakiety") : i18n("Przebieg")
+                text: page.showOutput ? page.monitor.translate("Packages") : page.monitor.translate("Output")
                 onClicked: page.showOutput = !page.showOutput
             }
             PlasmaComponents.Button {
                 icon.source: page.monitor.logIcon
                 icon.color: "white"
-                text: i18n("Dziennik")
+                text: page.monitor.translate("Journal")
                 onClicked: page.monitor.showLog()
             }
         }
@@ -457,7 +568,7 @@ Item {
                     Layout.fillWidth: true
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
-                        text: i18n("Automatyczne aktualizacje systemu")
+                        text: page.monitor.translate("Scheduled system updates")
                         font.bold: true
                     }
                     Rectangle {
@@ -471,12 +582,12 @@ Item {
                             anchors.centerIn: parent
                             font: Kirigami.Theme.smallFont
                             color: page.monitor.automatic ? page.monitor.accentText : Kirigami.Theme.textColor
-                            text: page.monitor.automatic ? i18n("Włączony") : i18n("Wyłączony")
+                            text: page.monitor.automatic ? page.monitor.translate("Enabled") : page.monitor.translate("Disabled")
                         }
                     }
                     PlasmaComponents.Button {
                         enabled: page.monitor.canToggle && !page.confirmAutomatic
-                        text: page.monitor.automatic ? i18n("Wyłącz") : i18n("Włącz…")
+                        text: page.monitor.automatic ? page.monitor.translate("Disable") : page.monitor.translate("Enable…")
                         onClicked: {
                             if (page.monitor.automatic)
                                 page.monitor.setAutomatic(false);
@@ -493,13 +604,13 @@ Item {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         font: Kirigami.Theme.smallFont
-                        text: !page.monitor.systemState.installed ? (page.monitor.automatic ? i18n("Aktywny jest stary automat. Wymagana migracja usługi.") : i18n("Automat wymaga zainstalowanej usługi systemowej.")) : page.confirmAutomatic ? i18n("Codziennie 13:00–13:45: pacman i Flatpak, bez AUR. Zaległy termin może ruszyć po włączeniu.") : page.monitor.automatic && page.monitor.systemState.next ? i18n("Następny termin: %1 • AUR zawsze ręcznie.", page.monitor.timeText(page.monitor.systemState.next)) : i18n("Harmonogram dotyczy pacmana i Flatpak. Wyłączenie nie blokuje aktualizacji ręcznych.")
+                        text: !page.monitor.systemState.installed ? (page.monitor.automatic ? page.monitor.translate("A legacy scheduler is active. Migrate the service first.") : page.monitor.translate("Scheduled updates require the system service.")) : page.confirmAutomatic ? page.monitor.translate("Daily from 13:00 to 13:45: pacman and Flatpak, no AUR. Enabling may start a missed update.") : page.monitor.automatic && page.monitor.systemState.next ? page.monitor.translate("Next scheduled update: %1 • AUR is always manual.", page.monitor.timeText(page.monitor.systemState.next)) : page.monitor.translate("The schedule covers pacman and Flatpak. Disabling it does not prevent manual updates.")
                     }
                     PlasmaComponents.Button {
-                        text: i18n("Kopie Timeshift")
+                        text: page.monitor.translate("Timeshift snapshots")
                         enabled: !page.monitor.updating
                         onClicked: page.monitor.openTimeshift()
-                        PlasmaComponents.ToolTip.text: i18n("Otwórz Timeshift. Liczbę kopii ustawisz w Ustawienia → Harmonogram.")
+                        PlasmaComponents.ToolTip.text: page.monitor.translate("Open Timeshift. Set the number of snapshots in Settings → Schedule.")
                         PlasmaComponents.ToolTip.visible: hovered
                     }
                 }
@@ -507,11 +618,11 @@ Item {
                     Layout.alignment: Qt.AlignRight
                     visible: page.confirmAutomatic
                     PlasmaComponents.Button {
-                        text: i18n("Anuluj")
+                        text: page.monitor.translate("Cancel")
                         onClicked: page.confirmAutomatic = false
                     }
                     PlasmaComponents.Button {
-                        text: i18n("Potwierdź włączenie")
+                        text: page.monitor.translate("Confirm enabling")
                         enabled: page.monitor.canToggle && !page.monitor.automatic
                         onClicked: {
                             page.confirmAutomatic = false;

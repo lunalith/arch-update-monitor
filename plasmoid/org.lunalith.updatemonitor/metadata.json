@@ -6,12 +6,20 @@
             }
         ],
         "Category": "System Information",
-        "Description": "Ręczne aktualizacje pacmana, AUR i Flatpak; opcjonalny harmonogram systemowy",
+        "Description": "Manual pacman, AUR and Flatpak updates with optional scheduling",
+        "Description[de]": "Manuelle Aktualisierungen mit pacman, AUR und Flatpak mit optionalem Zeitplan",
+        "Description[es]": "Actualizaciones manuales de pacman, AUR y Flatpak con programación opcional",
+        "Description[fr]": "Mises à jour manuelles avec pacman, l’AUR et Flatpak, avec planification facultative",
+        "Description[pl]": "Ręczne aktualizacje pacmana, AUR i Flatpak; opcjonalny harmonogram systemowy",
         "Icon": "system-software-update",
         "Id": "org.lunalith.updatemonitor",
         "License": "GPL-3.0-or-later",
-        "Name": "Aktualizacje systemu",
-        "Version": "0.1.0"
+        "Name": "System Updates",
+        "Name[de]": "Systemaktualisierungen",
+        "Name[es]": "Actualizaciones del sistema",
+        "Name[fr]": "Mises à jour du système",
+        "Name[pl]": "Aktualizacje systemu",
+        "Version": "0.2.0"
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0",

@@ -6,12 +6,16 @@
   <kcfgfile name=""/>
   <group name="General">
     <entry name="refreshMinutes" type="Int">
-      <label>Interwał sprawdzania aktualizacji (minuty)</label>
+      <label>Update check interval (minutes)</label>
       <default>60</default>
     </entry>
     <entry name="hideWhenZero" type="Bool">
-      <label>Przygasz ikonę, gdy brak aktualizacji</label>
+      <label>Dim the icon when there are no updates</label>
       <default>false</default>
+    </entry>
+    <entry name="language" type="String">
+      <label>Widget language</label>
+      <default></default>
     </entry>
   </group>
 </kcfg>

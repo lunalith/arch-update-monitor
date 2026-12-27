@@ -1,12 +1,38 @@
+import gettext
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 
 
+def widget_gettext():
+    contents = Path(__file__).resolve().parent.parent
+    if contents.name != "contents":
+        return gettext.NullTranslations().gettext
+
+    override = os.environ.get("ARCH_UPDATE_MONITOR_LANGUAGE", "")
+    if re.fullmatch(r"[a-z]{2,3}(?:_[A-Z]{2})?", override):
+        preferences = [override]
+    else:
+        preferences = os.environ.get("LANGUAGE", "").split(":")
+        preferences.extend(os.environ.get(key, "") for key in ("LC_ALL", "LC_MESSAGES", "LANG"))
+    languages = []
+    for preference in filter(None, preferences):
+        # Do not skip the built-in English strings in favor of a lower-priority catalog.
+        base = re.split(r"[_.@]", preference, maxsplit=1)[0]
+        if base in {"en", "C", "POSIX"}:
+            break
+        languages.append(preference)
+    return gettext.translation(f"plasma_applet_{contents.parent.name}", contents / "locale",
+                               languages=languages, fallback=True).gettext
+
+
+_ = widget_gettext()
+
 INHIBIT = ("/usr/bin/systemd-inhibit", "--what=shutdown", "--mode=block",
-           "--no-ask-password", "--who=Aktualizacje systemu")
-PACMAN = (*INHIBIT, "--why=Trwa aktualizacja pacmana i wykonywanie hooków.",
+           "--no-ask-password", "--who=" + _("System Updates"))
+PACMAN = (*INHIBIT, "--why=" + _("A pacman upgrade and its hooks are running."),
           "/usr/bin/env", "LC_ALL=C", "/usr/bin/pacman")
 ANSI_COLOR = re.compile(rb"\x1b\[[0-9;]*m")
 PACMAN_ERROR = 65
@@ -30,8 +56,8 @@ def run_pacman(args):
                 reported_error |= has_error(lines)
         code = process.wait()
     if code == 0 and (reported_error or has_error(pending)):
-        print("Pacman zgłosił błąd mimo zakończenia transakcji. Sprawdź log, "
-              "w tym wynik budowania initramfs, przed restartem.", file=sys.stderr)
+        print(_("Pacman reported an error despite completing the transaction. Check the log, "
+                "including the initramfs build, before restarting."), file=sys.stderr)
         return PACMAN_ERROR
     return code
 

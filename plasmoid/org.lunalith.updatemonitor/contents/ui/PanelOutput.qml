@@ -14,23 +14,23 @@ ColumnLayout {
         Kirigami.Heading {
             Layout.fillWidth: true
             level: 4
-            text: i18n("Przebieg aktualizacji")
+            text: output.monitor.translate("Update output")
         }
         PlasmaComponents.Label {
             text: {
                 if (output.monitor.panelPending || output.monitor.panelRun.state === "running")
-                    return i18n("W toku");
+                    return output.monitor.translate("In progress");
                 if (output.monitor.panelRun.state === "success")
-                    return i18n("Zakończono");
+                    return output.monitor.translate("Completed");
                 if (output.monitor.panelRun.state === "failed")
-                    return i18n("Nie ukończono");
+                    return output.monitor.translate("Not completed");
                 return "";
             }
             color: output.monitor.panelRun.state === "failed" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
         }
         PlasmaComponents.Button {
             visible: output.monitor.panelRun.state === "failed" && !output.monitor.updating
-            text: i18n("Konsole")
+            text: output.monitor.translate("Konsole")
             onClicked: output.monitor.runUpdate(output.monitor.panelRun.kind, output.monitor.panelRun.target || "")
         }
     }
@@ -66,7 +66,7 @@ ColumnLayout {
                 wrapMode: TextEdit.Wrap
                 font: Kirigami.Theme.fixedWidthFont
                 color: Kirigami.Theme.textColor
-                text: output.monitor.panelRun.log || i18n("Oczekiwanie na wynik lub systemowe okno autoryzacji…")
+                text: output.monitor.panelRun.log || output.monitor.translate("Waiting for results or the system authorization dialog…")
             }
         }
     }

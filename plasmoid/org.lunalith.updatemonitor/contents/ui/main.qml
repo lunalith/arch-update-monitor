@@ -3,21 +3,26 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
+import "TranslationCatalog.js" as TranslationCatalog
 
 PlasmoidItem {
     id: root
 
-    readonly property string helper: "/usr/bin/python3 " + quote(decodeURIComponent(
+    readonly property string widgetLanguage: Object.keys(TranslationCatalog.catalogs).includes(plasmoid.configuration.language)
+        ? plasmoid.configuration.language : ""
+    readonly property string helper: "/usr/bin/env ARCH_UPDATE_MONITOR_LANGUAGE=" + quote(widgetLanguage)
+        + " /usr/bin/python3 " + quote(decodeURIComponent(
         Qt.resolvedUrl("../code/arch_update_check.py").toString().replace(/^file:\/\//, "")))
     readonly property string timerUnit: "arch-auto-update.timer"
+    // Translate labels in the view so a language change does not recreate the tabs.
     readonly property var categories: [
-        { key: "official", label: i18n("Repozytoria") },
-        { key: "aur", label: i18n("AUR") },
-        { key: "flatpak", label: i18n("Flatpak") }
+        { key: "official", label: "Repositories" },
+        { key: "aur", label: "AUR" },
+        { key: "flatpak", label: "Flatpak" }
     ]
     readonly property var flatpakScopes: [
-        { key: "flatpak_system", label: i18n("System") },
-        { key: "flatpak_user", label: i18n("Użytkownik") }
+        { key: "flatpak_system", label: root.translate("System") },
+        { key: "flatpak_user", label: root.translate("User") }
     ]
     readonly property var sourceKeys: ["official", "aur"].concat(flatpakScopes.map(scope => scope.key))
     readonly property var flatpakSource: {
@@ -30,7 +35,7 @@ PlasmoidItem {
         return {
             state: !relevant.length ? "disabled" : failed.length ? "error"
                 : relevant.every(scope => scope.data.state === "ok") ? "ok" : "",
-            errors: failed.map(scope => i18n("%1: %2", scope.label, scope.data.message)),
+            errors: failed.map(scope => root.translate("%1: %2", scope.label, scope.data.message)),
             checked: relevant.length ? Math.min(...relevant.map(scope => scope.data.checked || 0)) : 0,
             items: relevant.reduce((rows, scope) => rows.concat((scope.data.items || []).map(item => Object.assign({}, item, {
                 source: scope.key,
@@ -54,9 +59,13 @@ PlasmoidItem {
     property bool recheck: false
     property bool toggling: false
     property bool panelPending: false
+    property bool initialized: false
     property string checkError: ""
     property string statusError: ""
     property string actionError: ""
+    property string detailsRequest: ""
+    property string detailsText: ""
+    property string detailsError: ""
 
     readonly property int refreshMinutes: Math.max(5, plasmoid.configuration["refreshMinutes"] || 60)
     readonly property bool dimWhenCurrent: plasmoid.configuration["hideWhenZero"] === true
@@ -75,30 +84,30 @@ PlasmoidItem {
                                      || last.state === "failed" || last.state === "warning"
     readonly property string phaseText: {
         switch (systemState.phase) {
-        case "starting": return i18n("Uruchamianie automatu")
-        case "waiting": return i18n("Oczekiwanie na bazę pacmana")
-        case "snapshot": return i18n("Tworzenie kopii Timeshift")
-        case "official": return i18n("Aktualizowanie oficjalnych repozytoriów")
-        case "flatpak": return i18n("Aktualizowanie Flatpak")
-        case "report": return i18n("Zapisywanie podsumowania")
-        case "panel": return i18n("Ręczna aktualizacja z panelu")
-        case "manual": return i18n("Ręczna aktualizacja w terminalu")
-        case "transaction": return i18n("Pacman działa poza widżetem")
-        case "build": return i18n("Budowanie pakietów")
-        default: return panelPending ? i18n("Uruchamianie aktualizacji…") : ""
+        case "starting": return root.translate("Starting scheduled update")
+        case "waiting": return root.translate("Waiting for the pacman database")
+        case "snapshot": return root.translate("Creating a Timeshift snapshot")
+        case "official": return root.translate("Updating official repositories")
+        case "flatpak": return root.translate("Updating Flatpak")
+        case "report": return root.translate("Saving the summary")
+        case "panel": return root.translate("Manual update in the widget")
+        case "manual": return root.translate("Manual update in the terminal")
+        case "transaction": return root.translate("Pacman is running outside the widget")
+        case "build": return root.translate("Building packages")
+        default: return panelPending ? root.translate("Starting update…") : ""
         }
     }
 
     toolTipMainText: updating ? phaseText
-        : pacmanLock ? i18n("Blokada bazy pacmana (db.lck)")
-        : checking ? i18n("Sprawdzanie aktualizacji…")
-        : incomplete ? i18n("Nie udało się sprawdzić wszystkich źródeł")
-        : !checked ? i18n("Aktualizacje systemu")
-        : totalCount > 0 ? i18n("Dostępne aktualizacje: %1", totalCount)
-        : i18n("Nie znaleziono aktualizacji")
-    toolTipSubText: pacmanLock ? i18n("Nie wykryto pacmana. Sprawdź, czy aktualizacja nie została przerwana.")
-        : reboot ? i18n("Zmieniono jądro. Przed restartem sprawdź wynik aktualizacji.")
-        : automatic ? i18n("Harmonogram włączony: pacman i Flatpak") : i18n("Harmonogram wyłączony. Aktualizacje ręczne są dostępne.")
+        : pacmanLock ? root.translate("Pacman database is locked (db.lck)")
+        : checking ? root.translate("Checking for updates…")
+        : incomplete ? root.translate("Could not check all sources")
+        : !checked ? root.translate("System Updates")
+        : totalCount > 0 ? root.translate("Available updates: %1", totalCount)
+        : root.translate("No updates found")
+    toolTipSubText: pacmanLock ? root.translate("Pacman is not running. Check whether an update was interrupted.")
+        : reboot ? root.translate("The kernel has changed. Check the update result before restarting.")
+        : automatic ? root.translate("Scheduled updates enabled: pacman and Flatpak") : root.translate("Scheduled updates disabled. Manual updates are available.")
 
     compactRepresentation: CompactRepresentation { monitor: root }
     fullRepresentation: FullRepresentation { monitor: root }
@@ -114,6 +123,13 @@ PlasmoidItem {
 
     function quote(value) {
         return "'" + value.replace(/'/g, "'\\''") + "'";
+    }
+
+    function translate(message, ...args) {
+        if (!widgetLanguage)
+            return i18n(message, ...args);
+        const template = TranslationCatalog.catalogs[widgetLanguage][message] || message;
+        return template.replace(/%([1-9][0-9]*)/g, (match, index) => args[Number(index) - 1] ?? match);
     }
 
     function source(key) {
@@ -141,8 +157,22 @@ PlasmoidItem {
 
     function payload(data) {
         if (data["exit code"] !== 0)
-            throw new Error((data["stderr"] || "").trim() || i18n("Kod wyjścia: %1", data["exit code"]));
+            throw new Error((data["stderr"] || "").trim() || root.translate("Exit code: %1", data["exit code"]));
         return JSON.parse(data["stdout"] || "");
+    }
+
+    function requestDetails(kind, target) {
+        clearDetails();
+        detailsRequest = helper + " --details " + quote(kind) + " " + quote(target);
+        detailsSource.connectSource(detailsRequest);
+    }
+
+    function clearDetails() {
+        if (detailsRequest)
+            detailsSource.disconnectSource(detailsRequest);
+        detailsRequest = "";
+        detailsText = "";
+        detailsError = "";
     }
 
     function runUpdate(kind, target) {
@@ -178,10 +208,28 @@ PlasmoidItem {
     }
 
     Plasma5Support.DataSource {
+        id: detailsSource
+        engine: "executable"
+        onNewData: (name, data) => {
+            disconnectSource(name);
+            if (root.detailsRequest !== name)
+                return;
+            root.detailsRequest = "";
+            try {
+                root.detailsText = root.payload(data).text;
+            } catch (error) {
+                root.detailsError = error.message;
+            }
+        }
+    }
+
+    Plasma5Support.DataSource {
         id: statusSource
         engine: "executable"
         onNewData: (name, data) => {
             disconnectSource(name);
+            if (name !== root.helper + " --status")
+                return;
             const wasUpdating = root.updating;
             const previousFinish = root.last.finished || 0;
             try {
@@ -203,6 +251,12 @@ PlasmoidItem {
         engine: "executable"
         onNewData: (name, data) => {
             disconnectSource(name);
+            if (name !== root.helper + " --check") {
+                root.checking = false;
+                root.recheck = false;
+                root.refresh();
+                return;
+            }
             try {
                 const incoming = root.payload(data).sources;
                 const next = {};
@@ -237,8 +291,8 @@ PlasmoidItem {
             const panel = name.includes(" --panel-update ");
             if (name === "/usr/bin/timeshift-launcher") {
                 if (data["exit code"] !== 0) {
-                    const detail = (data["stderr"] || "").trim() || i18n("Sprawdź, czy Timeshift jest zainstalowany i potwierdzono autoryzację.");
-                    root.actionError = i18n("Nie udało się otworzyć Timeshift: %1", detail);
+                    const detail = (data["stderr"] || "").trim() || root.translate("Make sure Timeshift is installed and that you approved the authorization request.");
+                    root.actionError = root.translate("Could not open Timeshift: %1", detail);
                 }
                 return;
             }
@@ -248,8 +302,8 @@ PlasmoidItem {
                 root.toggling = false;
             if (data["exit code"] !== 0 && (!panel || (data["stderr"] || "").trim())) {
                 root.actionError = policy && (data["exit code"] === 126 || data["exit code"] === 127)
-                    ? i18n("Nie potwierdzono operacji lub odmówiono dostępu.")
-                    : (data["stderr"] || "").trim() || i18n("Polecenie nie powiodło się (kod %1).", data["exit code"]);
+                    ? root.translate("The operation was not authorized or access was denied.")
+                    : (data["stderr"] || "").trim() || root.translate("The command failed (exit code %1).", data["exit code"]);
             }
             root.refreshStatus();
             if (!policy)
@@ -271,5 +325,16 @@ PlasmoidItem {
         onTriggered: root.refresh()
     }
     onExpandedChanged: if (expanded) refreshStatus()
-    Component.onCompleted: refreshStatus()
+    onWidgetLanguageChanged: {
+        if (!initialized)
+            return;
+        actionError = "";
+        refreshStatus();
+        if (incomplete)
+            refresh();
+    }
+    Component.onCompleted: {
+        initialized = true;
+        refreshStatus();
+    }
 }

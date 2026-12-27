@@ -1,0 +1,521 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Arch Update Monitor\n"
+"PO-Revision-Date: 2026-12-27 00:00+0000\n"
+"Last-Translator: Arch Update Monitor contributors\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Widget language"
+msgstr "Sprache des Miniprogramms"
+
+msgid "Widget language:"
+msgstr "Sprache des Miniprogramms:"
+
+msgid "Follow Plasma"
+msgstr "Plasma-Einstellung verwenden"
+
+msgid "Check interval (minutes):"
+msgstr "Prüfintervall (Minuten):"
+
+msgid "Update check interval (minutes)"
+msgstr "Prüfintervall für Aktualisierungen (Minuten)"
+
+msgid "Dim the icon when there are no updates"
+msgstr "Symbol abdunkeln, wenn keine Aktualisierungen verfügbar sind"
+
+msgid "Repositories"
+msgstr "Paketquellen"
+
+msgid "AUR"
+msgstr "AUR"
+
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgid "System"
+msgstr "System"
+
+msgid "User"
+msgstr "Benutzer"
+
+#, kde-format
+msgid "%1: %2"
+msgstr "%1: %2"
+
+#, kde-format
+msgid "%1*"
+msgstr "%1*"
+
+#, kde-format
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+msgid "Starting scheduled update"
+msgstr "Geplante Aktualisierung wird gestartet"
+
+msgid "Waiting for the pacman database"
+msgstr "Warten auf die pacman-Datenbank"
+
+msgid "Creating a Timeshift snapshot"
+msgstr "Timeshift-Schnappschuss wird erstellt"
+
+msgid "Updating official repositories"
+msgstr "Offizielle Paketquellen werden aktualisiert"
+
+msgid "Updating Flatpak"
+msgstr "Flatpak wird aktualisiert"
+
+msgid "Saving the summary"
+msgstr "Zusammenfassung wird gespeichert"
+
+msgid "Manual update in the widget"
+msgstr "Manuelle Aktualisierung im Miniprogramm"
+
+msgid "Manual update in the terminal"
+msgstr "Manuelle Aktualisierung im Terminal"
+
+msgid "Pacman is running outside the widget"
+msgstr "Pacman läuft außerhalb des Miniprogramms"
+
+msgid "Building packages"
+msgstr "Pakete werden gebaut"
+
+msgid "Starting update…"
+msgstr "Aktualisierung wird gestartet …"
+
+msgid "Pacman database is locked (db.lck)"
+msgstr "Die pacman-Datenbank ist gesperrt (db.lck)"
+
+msgid "Checking for updates…"
+msgstr "Suche nach Aktualisierungen …"
+
+msgid "Could not check all sources"
+msgstr "Nicht alle Paketquellen konnten geprüft werden"
+
+msgid "System Updates"
+msgstr "Systemaktualisierungen"
+
+#, kde-format
+msgid "Available updates: %1"
+msgstr "Verfügbare Aktualisierungen: %1"
+
+msgid "No updates found"
+msgstr "Keine Aktualisierungen gefunden"
+
+msgid "Pacman is not running. Check whether an update was interrupted."
+msgstr "Pacman läuft nicht. Prüfen Sie, ob eine Aktualisierung unterbrochen wurde."
+
+msgid "The kernel has changed. Check the update result before restarting."
+msgstr "Der Kernel wurde geändert. Prüfen Sie das Ergebnis der Aktualisierung vor dem Neustart."
+
+msgid "Scheduled updates enabled: pacman and Flatpak"
+msgstr "Geplante Aktualisierungen aktiviert: pacman und Flatpak"
+
+msgid "Scheduled updates disabled. Manual updates are available."
+msgstr "Geplante Aktualisierungen deaktiviert. Manuelle Aktualisierungen bleiben verfügbar."
+
+#, kde-format
+msgid "Exit code: %1"
+msgstr "Rückgabecode: %1"
+
+msgid "Make sure Timeshift is installed and that you approved the authorization request."
+msgstr "Stellen Sie sicher, dass Timeshift installiert ist und Sie die Autorisierungsanfrage bestätigt haben."
+
+#, kde-format
+msgid "Could not open Timeshift: %1"
+msgstr "Timeshift konnte nicht geöffnet werden: %1"
+
+msgid "The operation was not authorized or access was denied."
+msgstr "Der Vorgang wurde nicht autorisiert oder der Zugriff wurde verweigert."
+
+#, kde-format
+msgid "The command failed (exit code %1)."
+msgstr "Der Befehl ist fehlgeschlagen (Rückgabecode %1)."
+
+#, kde-format
+msgid "Last scheduled update: completed • %1"
+msgstr "Letzte geplante Aktualisierung: abgeschlossen • %1"
+
+#, kde-format
+msgid "Last scheduled update: partially failed • %1"
+msgstr "Letzte geplante Aktualisierung: teilweise fehlgeschlagen • %1"
+
+#, kde-format
+msgid "Last scheduled update: failed • %1"
+msgstr "Letzte geplante Aktualisierung: fehlgeschlagen • %1"
+
+msgid "Check for updates"
+msgstr "Nach Aktualisierungen suchen"
+
+msgid "The pacman database is locked (db.lck), but no pacman process was found. If an update was interrupted, check its result and the initramfs before restarting."
+msgstr "Die pacman-Datenbank ist gesperrt (db.lck), aber es wurde kein pacman-Prozess gefunden. Falls eine Aktualisierung unterbrochen wurde, prüfen Sie vor dem Neustart ihr Ergebnis und das initramfs."
+
+msgid "The running kernel's modules are missing. Restart only after confirming that the update, including the initramfs build, finished without errors."
+msgstr "Die Module des laufenden Kernels fehlen. Starten Sie erst neu, wenn die Aktualisierung einschließlich der Erstellung des initramfs nachweislich fehlerfrei abgeschlossen wurde."
+
+msgid "Update Flatpak"
+msgstr "Flatpak aktualisieren"
+
+msgid "Update source"
+msgstr "Paketquelle aktualisieren"
+
+msgid "Packages from official repositories are updated together."
+msgstr "Pakete aus offiziellen Paketquellen werden gemeinsam aktualisiert."
+
+msgid "Run a full pacman upgrade first, then review AUR changes in the terminal."
+msgstr "Führen Sie zuerst eine vollständige Aktualisierung mit pacman durch und prüfen Sie anschließend die AUR-Änderungen im Terminal."
+
+msgid "Combined list of system and user installations."
+msgstr "Gemeinsame Liste der System- und Benutzerinstallationen."
+
+#, kde-format
+msgid "Source error: %1"
+msgstr "Fehler der Paketquelle: %1"
+
+msgid "Unconfirmed"
+msgstr "Nicht bestätigt"
+
+#, kde-format
+msgid "Update %1 (%2)"
+msgstr "%1 (%2) aktualisieren"
+
+#, kde-format
+msgid "Update %1"
+msgstr "%1 aktualisieren"
+
+msgid "No updates from this source."
+msgstr "Keine Aktualisierungen aus dieser Paketquelle."
+
+msgid "The package manager for this source is not installed."
+msgstr "Die Paketverwaltung für diese Paketquelle ist nicht installiert."
+
+msgid "The package list is unavailable."
+msgstr "Die Paketliste ist nicht verfügbar."
+
+msgid "Checking packages…"
+msgstr "Pakete werden geprüft …"
+
+msgid "No data yet."
+msgstr "Noch keine Daten."
+
+#, kde-format
+msgid "Last successful check: %1"
+msgstr "Letzte erfolgreiche Prüfung: %1"
+
+#, kde-format
+msgid "Checked: %1"
+msgstr "Geprüft: %1"
+
+msgid "In the widget: pacman and Flatpak without package prompts. Open Konsole to review AUR as part of the update."
+msgstr "Im Miniprogramm: pacman und Flatpak ohne Rückfragen zu Paketen. Öffnen Sie Konsole, um bei der Aktualisierung auch die AUR-Änderungen zu prüfen."
+
+msgid "In the widget: a full pacman upgrade without package prompts, after a Timeshift snapshot. Use Konsole to answer prompts."
+msgstr "Im Miniprogramm: vollständige Aktualisierung mit pacman nach einem Timeshift-Schnappschuss, ohne Rückfragen zu Paketen. Nutzen Sie Konsole, um Rückfragen zu beantworten."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Update all with AUR in Konsole"
+msgstr "Alles einschließlich AUR in Konsole aktualisieren"
+
+msgid "Konsole"
+msgstr "Konsole"
+
+msgid "Run in widget"
+msgstr "Im Miniprogramm ausführen"
+
+msgid "Update all"
+msgstr "Alles aktualisieren"
+
+msgid "Packages"
+msgstr "Pakete"
+
+msgid "Output"
+msgstr "Ausgabe"
+
+msgid "Journal"
+msgstr "Journal"
+
+msgid "Scheduled system updates"
+msgstr "Geplante Systemaktualisierungen"
+
+msgid "Enabled"
+msgstr "Aktiviert"
+
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+msgid "Disable"
+msgstr "Deaktivieren"
+
+msgid "Enable…"
+msgstr "Aktivieren …"
+
+msgid "A legacy scheduler is active. Migrate the service first."
+msgstr "Ein älterer Zeitplaner ist aktiv. Migrieren Sie zuerst den Dienst."
+
+msgid "Scheduled updates require the system service."
+msgstr "Geplante Aktualisierungen benötigen den Systemdienst."
+
+msgid "Daily from 13:00 to 13:45: pacman and Flatpak, no AUR. Enabling may start a missed update."
+msgstr "Täglich von 13:00 bis 13:45 Uhr: pacman und Flatpak, ohne AUR. Beim Aktivieren kann eine verpasste Aktualisierung gestartet werden."
+
+#, kde-format
+msgid "Next scheduled update: %1 • AUR is always manual."
+msgstr "Nächste geplante Aktualisierung: %1 • AUR wird immer manuell aktualisiert."
+
+msgid "The schedule covers pacman and Flatpak. Disabling it does not prevent manual updates."
+msgstr "Der Zeitplan gilt für pacman und Flatpak. Das Deaktivieren verhindert keine manuellen Aktualisierungen."
+
+msgid "Timeshift snapshots"
+msgstr "Timeshift-Schnappschüsse"
+
+msgid "Open Timeshift. Set the number of snapshots in Settings → Schedule."
+msgstr "Öffnen Sie Timeshift. Legen Sie die Anzahl der Schnappschüsse unter Einstellungen → Zeitplan fest."
+
+msgid "Confirm enabling"
+msgstr "Aktivierung bestätigen"
+
+msgid "Update output"
+msgstr "Aktualisierungsausgabe"
+
+msgid "In progress"
+msgstr "Läuft"
+
+msgid "Completed"
+msgstr "Abgeschlossen"
+
+msgid "Not completed"
+msgstr "Nicht abgeschlossen"
+
+msgid "Waiting for results or the system authorization dialog…"
+msgstr "Warten auf das Ergebnis oder das Autorisierungsfenster des Systems …"
+
+msgid "All sources"
+msgstr "Alle Paketquellen"
+
+msgid "Official repositories"
+msgstr "Offizielle Paketquellen"
+
+msgid "AUR after a full repository upgrade"
+msgstr "AUR nach einer vollständigen Aktualisierung der Paketquellen"
+
+msgid "Flatpak · system installation"
+msgstr "Flatpak · Systeminstallation"
+
+msgid "Flatpak · user installation"
+msgstr "Flatpak · Benutzerinstallation"
+
+msgid "Lunalith | System Updates"
+msgstr "Lunalith | Systemaktualisierungen"
+
+#, python-brace-format
+msgid "Exit code: {code}"
+msgstr "Rückgabecode: {code}"
+
+#, python-brace-format
+msgid "Unexpected output: {line}"
+msgstr "Unerwartete Ausgabe: {line}"
+
+#, python-brace-format
+msgid "Unexpected Flatpak output: {line}"
+msgstr "Unerwartete Flatpak-Ausgabe: {line}"
+
+#, python-brace-format
+msgid "Command not found: {binary}."
+msgstr "Befehl nicht gefunden: {binary}."
+
+#, python-brace-format
+msgid "Timed out waiting for {binary}."
+msgstr "Zeitlimit beim Warten auf {binary} überschritten."
+
+#, python-brace-format
+msgid "No systemd properties for {unit}."
+msgstr "Keine systemd-Eigenschaften für {unit}."
+
+msgid "invalid format"
+msgstr "ungültiges Format"
+
+#, python-brace-format
+msgid "Saved update status: {error}"
+msgstr "Gespeicherter Aktualisierungsstatus: {error}"
+
+msgid "Invalid lock file in the session directory."
+msgstr "Ungültige Sperrdatei im Sitzungsverzeichnis."
+
+#, python-brace-format
+msgid "Update output: {error}"
+msgstr "Aktualisierungsausgabe: {error}"
+
+msgid "Stopped following update output."
+msgstr "Die Aktualisierungsausgabe wird nicht mehr verfolgt."
+
+msgid "The update was interrupted."
+msgstr "Die Aktualisierung wurde unterbrochen."
+
+#, python-brace-format
+msgid "The update did not complete ({result})."
+msgstr "Die Aktualisierung wurde nicht abgeschlossen ({result})."
+
+#, python-brace-format
+msgid "Manual update status: {error}"
+msgstr "Status der manuellen Aktualisierung: {error}"
+
+#, python-brace-format
+msgid "Panel service: {error}"
+msgstr "Dienst des Miniprogramms: {error}"
+
+msgid "Invalid pacman database path."
+msgstr "Ungültiger Pfad zur pacman-Datenbank."
+
+#, python-brace-format
+msgid "Pacman status: {error}"
+msgstr "Pacman-Status: {error}"
+
+msgid "Invalid package identifier."
+msgstr "Ungültige Paketkennung."
+
+msgid "An update service is already running. Wait for it to finish."
+msgstr "Ein Aktualisierungsdienst läuft bereits. Warten Sie, bis er beendet ist."
+
+msgid "Another update is already running."
+msgstr "Eine andere Aktualisierung läuft bereits."
+
+#, python-brace-format
+msgid "Package: {target}"
+msgstr "Paket: {target}"
+
+msgid "Interactive mode · messages and prompts come from the package managers."
+msgstr "Interaktiver Modus · Meldungen und Rückfragen stammen von den Paketverwaltungen."
+
+msgid "The XDG_RUNTIME_DIR session directory is missing."
+msgstr "Das Sitzungsverzeichnis XDG_RUNTIME_DIR fehlt."
+
+msgid "Timeshift is not installed. Installation did not start."
+msgstr "Timeshift ist nicht installiert. Die Installation wurde nicht gestartet."
+
+msgid "Timeshift snapshot"
+msgstr "Timeshift-Schnappschuss"
+
+msgid "No Timeshift snapshot was created. Installation did not start."
+msgstr "Es wurde kein Timeshift-Schnappschuss erstellt. Die Installation wurde nicht gestartet."
+
+msgid "Official repositories · pacman"
+msgstr "Offizielle Paketquellen · pacman"
+
+msgid "Could not verify that the pacman upgrade succeeded. Check the log before restarting."
+msgstr "Der Erfolg der Aktualisierung mit pacman konnte nicht bestätigt werden. Prüfen Sie vor dem Neustart das Protokoll."
+
+msgid "An AUR update is running."
+msgstr "Eine AUR-Aktualisierung läuft."
+
+msgid "Skipped AUR: paru is not installed."
+msgstr "AUR wurde übersprungen: paru ist nicht installiert."
+
+msgid "Skipped Flatpak: it is not installed."
+msgstr "Flatpak wurde übersprungen: Es ist nicht installiert."
+
+msgid "Stage completed."
+msgstr "Schritt abgeschlossen."
+
+#, python-brace-format
+msgid "The command exited with code {code}."
+msgstr "Der Befehl wurde mit dem Rückgabecode {code} beendet."
+
+msgid "ERROR"
+msgstr "FEHLER"
+
+#, python-brace-format
+msgid "Stages completed: {done}/{total}. Not completed: {failed}."
+msgstr "Abgeschlossene Schritte: {done}/{total}. Nicht abgeschlossen: {failed}."
+
+#, python-brace-format
+msgid "Update finished. Stages completed: {done}/{total}."
+msgstr "Aktualisierung beendet. Abgeschlossene Schritte: {done}/{total}."
+
+msgid "To review configuration files, run: sudo pacdiff"
+msgstr "Führen Sie zum Prüfen der Konfigurationsdateien sudo pacdiff aus."
+
+msgid "Scheduled update journal"
+msgstr "Journal der geplanten Aktualisierungen"
+
+#, python-brace-format
+msgid "Last 200 entries for {unit}."
+msgstr "Letzte 200 Einträge für {unit}."
+
+#, python-brace-format
+msgid "Could not read the journal (exit code {code})."
+msgstr "Das Journal konnte nicht gelesen werden (Rückgabecode {code})."
+
+msgid "STAGE"
+msgstr "SCHRITT"
+
+msgid "Install the system package or use Konsole."
+msgstr "Installieren Sie das Systempaket oder verwenden Sie Konsole."
+
+msgid "Pacman — approve the KDE authorization dialog"
+msgstr "Pacman — bestätigen Sie die Autorisierungsanfrage von KDE"
+
+#, python-brace-format
+msgid "Pacman did not complete (exit code {code})."
+msgstr "Pacman wurde nicht erfolgreich beendet (Rückgabecode {code})."
+
+#, python-brace-format
+msgid "Flatpak did not complete (exit code {code}). You can use Konsole."
+msgstr "Flatpak wurde nicht erfolgreich beendet (Rückgabecode {code}). Sie können Konsole verwenden."
+
+msgid "Lunalith | Arch Linux System Updates"
+msgstr "Lunalith | Arch-Linux-Systemaktualisierungen"
+
+msgid "Show the scheduled update journal."
+msgstr "Journal der geplanten Aktualisierungen anzeigen."
+
+msgid "A target requires --update, --panel-update or --details."
+msgstr "Ein Ziel erfordert --update, --panel-update oder --details."
+
+msgid "Package details"
+msgstr "Paketdetails"
+
+msgid "Loading package details…"
+msgstr "Paketdetails werden geladen …"
+
+#, kde-format
+msgid "Could not load package details: %1"
+msgstr "Paketdetails konnten nicht geladen werden: %1"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Update this package"
+msgstr "Dieses Paket aktualisieren"
+
+#, python-brace-format
+msgid "Manual update · {source}"
+msgstr "Manuelle Aktualisierung · {source}"
+
+msgid "INTERRUPTED"
+msgstr "UNTERBROCHEN"
+
+msgid "Update stopped."
+msgstr "Aktualisierung angehalten."
+
+#, python-brace-format
+msgid "Could not start the update: {error}"
+msgstr "Die Aktualisierung konnte nicht gestartet werden: {error}"
+
+msgid "The manual update was interrupted."
+msgstr "Die manuelle Aktualisierung wurde unterbrochen."
+
+msgid "A pacman upgrade and its hooks are running."
+msgstr "Eine Aktualisierung mit pacman läuft und führt ihre Hooks aus."
+
+msgid "Pacman reported an error despite completing the transaction. Check the log, including the initramfs build, before restarting."
+msgstr "Pacman hat trotz abgeschlossener Transaktion einen Fehler gemeldet. Prüfen Sie vor dem Neustart das Protokoll, einschließlich der Erstellung des initramfs."
