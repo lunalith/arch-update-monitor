@@ -3,6 +3,10 @@
 Widżet sprawdza dostępność aktualizacji oficjalnych repozytoriów, AUR oraz
 Flatpaków systemowych i użytkownika. Nie myli błędów sprawdzania z pustą listą.
 
+`0.1.0` to pierwsza beta i pierwsze wydanie przygotowane do dystrybucji w AUR.
+Wydania `2.x` były wersjami alfa; ich tagi pozostają w historii projektu.
+Numer `1.0.0` jest zarezerwowany dla pierwszego wydania stabilnego.
+
 ## Instalacja widżetu z ZIP
 
 Rozpakuj ZIP i przejdź do katalogu `arch-update-monitor-*`. Na koncie użytkownika
@@ -86,8 +90,10 @@ journalctl -u arch-auto-update.service -n 200
 ## Wydanie ZIP
 
 Ustaw `KPlugin.Version` w `metadata.json`. GitHub Actions po wypchnięciu
-pasującego tagu (np. `v2.5.3`) publikuje ZIP z widżetem pod oboma
-identyfikatorami. Do lokalnej weryfikacji uruchom `python3 build_zip.py`.
+pasującego tagu (np. `v0.1.0`) publikuje ZIP z widżetem pod oboma
+identyfikatorami, osobny plik `.plasmoid` i archiwum źródeł dla AUR.
+Wydania `0.x` są oznaczane jako bety (pre-release). Do lokalnej weryfikacji
+uruchom `python3 build_zip.py`.
 ZIP nie zawiera usług, skryptów instalowanych jako root ani starego klucza
 aktualizacji.
 
@@ -96,8 +102,10 @@ aktualizacji.
 Na Arch Linux z `base-devel` uruchom `bash packaging/arch/build.sh --sign`
 (opcjonalnie dodaj `--key IDENTYFIKATOR`). `makepkg` sprawdza sumę lokalnego
 archiwum źródeł, uruchamia testy i zapisuje pakiety z podpisami `.sig` w
-`dist/arch/`. To przepis do budowania z lokalnego drzewa źródeł; do AUR
-potrzeba jeszcze publicznego, przypiętego źródła i `.SRCINFO`.
+`dist/arch/`. Do budowania opublikowanej wersji uruchom `makepkg` w
+`packaging/arch/`: ten przepis pobiera archiwum źródeł z wydania na GitHubie
+i weryfikuje jego SHA-256. Pakiety mają `epoch=1`, żeby pacman aktualizował
+również instalacje z wersji alfa z numerami `2.x`.
 
 - `arch-update-monitor` instaluje widżet w `/usr/share/plasma/plasmoids/`.
 - `arch-update-monitor-system` jest opcjonalny: dodaje usługi oraz

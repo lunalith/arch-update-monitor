@@ -1,16 +1,21 @@
-# Local build: run packaging/arch/build.sh from the checkout before using makepkg.
+# Maintainer: lunalith
 pkgbase=arch-update-monitor
 pkgname=(arch-update-monitor arch-update-monitor-system)
-pkgver=2.5.3
+pkgver=0.1.0
 pkgrel=1
+epoch=1
 arch=('any')
 url='https://github.com/lunalith/arch-update-monitor'
 license=('GPL-3.0-or-later')
-makedepends=('python')
-source=("$pkgbase-$pkgver.tar.gz")
+makedepends=('python' 'plasma-workspace' 'plasma5support' 'kirigami' 'pacman-contrib'
+             'konsole' 'procps-ng' 'systemd' 'polkit' 'coreutils' 'gawk' 'jq'
+             'pacman' 'timeshift' 'util-linux')
+_srcdir="$pkgbase-$pkgver"
+source=("$url/releases/download/v$pkgver/$_srcdir.tar")
+sha256sums=('3d568e5dff99aa2b3efa428059c2a47b40b56c34e2a4c8f0dc1f64a64f2b74e2')
 
 check() {
-    cd "$pkgbase-$pkgver"
+    cd "$_srcdir"
     bash -n arch_auto_update.sh
     bash -n install.sh
     python -B -m unittest discover -s tests
@@ -26,7 +31,7 @@ package_arch-update-monitor() {
                 'sudo: run pacman and Timeshift in Konsole as administrator'
                 'arch-update-monitor-system: run pacman in the panel and enable scheduling')
 
-    cd "$pkgbase-$pkgver"
+    cd "$_srcdir"
     local widget='org.lunalith.updatemonitor'
     local destination="$pkgdir/usr/share/plasma/plasmoids/$widget"
     local file
@@ -44,7 +49,7 @@ package_arch-update-monitor-system() {
                 'libnotify: send timer result notifications to the Plasma session')
     backup=('etc/arch-auto-update.conf')
 
-    cd "$pkgbase-$pkgver"
+    cd "$_srcdir"
     local libdir="$pkgdir/usr/lib/$pkgbase"
     install -Dm755 arch_auto_update.sh "$libdir/arch_auto_update.sh"
     install -Dm644 systemd/session_lock.py "$libdir/session_lock.py"
