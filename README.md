@@ -92,7 +92,14 @@ zbiera haseł ani nie odpowiada interaktywnie na pytania. Wybierz Konsole, aby
 przejrzeć AUR, odpowiadać na pytania pacmana albo uruchomić wszystko razem z AUR.
 Instalator nie dodaje wyjątków bez hasła. Brak kopii Timeshift zatrzymuje
 przebieg przed pacmanem. Skrypt nie usuwa osieroconych pakietów, nie scala
-plików `.pacnew` i nie restartuje systemu.
+plików `.pacnew` i nie restartuje systemu. Wyłączenie harmonogramu nie blokuje
+aktualizacji uruchamianych ręcznie.
+
+Podczas pracy pacmana (wraz z hookami, np. budowaniem initramfs) oraz podczas
+etapu AUR widżet lub usługa używa blokady logind dla zwykłego zamknięcia i
+restartu systemu. Blokada znika wraz z końcem etapu i nie chroni przed
+wymuszonym restartem. Gdy widżet widzi `db.lck`, lecz nie wykrywa pacmana,
+pokazuje ostrzeżenie zamiast animacji aktualizacji i nie usuwa pliku sam.
 
 W Konsole widzisz kolejne etapy i ich wyniki. Pytania oraz komunikaty
 menedżerów pakietów pozostają w oryginalnej formie. Przycisk **Dziennik**

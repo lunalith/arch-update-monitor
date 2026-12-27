@@ -18,6 +18,9 @@ PANEL_UNIT = "arch-update-panel.service"
 STATE = Path("/var/lib/arch-auto-update/state.json")
 PACMAN_LOG = STATE.with_name("panel-pacman.log")
 SYSTEM_VERSION = STATE.with_name("system-version")
+ACTIVE_STATES = {"activating", "active", "deactivating", "reloading"}
+SHUTDOWN_INHIBIT = ("/usr/bin/systemd-inhibit", "--what=shutdown", "--mode=block",
+                    "--no-ask-password", "--who=Aktualizacje systemu")
 FLATPAK_SCOPES = {"flatpak_system": "--system", "flatpak_user": "--user"}
 UPDATE_TITLES = {
     "all": "Wszystkie źródła",
@@ -194,7 +197,7 @@ def tail(path):
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def panel_status(errors, locked):
+def panel_status(errors, locked, unit):
     supported = os.access(PACMAN_LOG, os.R_OK)
     if "XDG_RUNTIME_DIR" not in os.environ:
         return supported, {}
@@ -209,10 +212,9 @@ def panel_status(errors, locked):
     try:
         state["log"] = tail(runtime / "arch-update-panel.log")
         pacman_active = False
-        if supported and state["kind"] in {"official", "all"}:
-            unit = unit_properties(PANEL_UNIT, "LoadState", "ActiveState", "ExecMainStartTimestamp")
-            pacman_active = unit.get("ActiveState") in {"activating", "active", "deactivating"}
-            if timestamp(unit, "ExecMainStartTimestamp") >= state["started"]:
+        if state["kind"] in {"official", "all"}:
+            pacman_active = unit.get("ActiveState") in ACTIVE_STATES
+            if supported and timestamp(unit, "ExecMainStartTimestamp") >= state["started"]:
                 state["log"] = tail(PACMAN_LOG) + "\n" + state["log"]
         if state["state"] == "running" and not locked and not pacman_active:
             state["state"] = "failed"
@@ -234,7 +236,7 @@ def status():
         service = unit_properties(UNIT, "LoadState", "ActiveState", "Result", "StateDirectory",
                                   "ExecMainStartTimestamp", "ExecMainExitTimestamp", "ExecMainStatus")
         installed = service["LoadState"] == "loaded" and service["StateDirectory"] == "arch-auto-update"
-        active = service.get("ActiveState") in {"activating", "active", "deactivating", "reloading"}
+        active = service.get("ActiveState") in ACTIVE_STATES
         start = timestamp(service, "ExecMainStartTimestamp")
         end = timestamp(service, "ExecMainExitTimestamp")
         result = service.get("Result", "")
@@ -265,18 +267,32 @@ def status():
         locked = manual_running()
     except OSError as error:
         errors.append(f"Stan aktualizacji ręcznej: {error}")
-    panel_supported, panel = panel_status(errors, locked)
+    panel_unit = {}
+    try:
+        panel_unit = unit_properties(PANEL_UNIT, "LoadState", "ActiveState", "ExecMainStartTimestamp")
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        errors.append(f"Usługa panelu: {error}")
+    panel_supported, panel = panel_status(errors, locked, panel_unit)
+    pacman_lock = False
     if not active:
         try:
-            db = output(command("pacman-conf", "DBPath")).strip()
-            if not Path(db).is_absolute():
-                raise ValueError("Nieprawidłowa ścieżka bazy pacmana.")
-            if locked or panel.get("state") == "running":
+            if panel_unit.get("ActiveState") in ACTIVE_STATES or panel.get("state") == "running":
+                phase = "panel"
+            elif locked:
                 phase = "manual"
-            elif (Path(db) / "db.lck").exists():
-                phase = "transaction"
-            elif command("pgrep", "-u", str(os.getuid()), "-x", "makepkg").returncode == 0:
-                phase = "build"
+            else:
+                db = Path(output(command("pacman-conf", "DBPath")).strip())
+                if not db.is_absolute():
+                    raise ValueError("Nieprawidłowa ścieżka bazy pacmana.")
+                if (db / "db.lck").exists():
+                    result = command("pgrep", "-x", "pacman")
+                    output(result, accepted=(0, 1))
+                    if result.returncode == 0:
+                        phase = "transaction"
+                    else:
+                        pacman_lock = True
+                elif command("pgrep", "-u", str(os.getuid()), "-x", "makepkg").returncode == 0:
+                    phase = "build"
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             errors.append(f"Stan pacmana: {error}")
 
@@ -291,10 +307,12 @@ def status():
         except (OSError, ValueError) as error:
             system_version = ""
             errors.append(f"Wersja usług: {error}")
+    reboot = (not phase and not pacman_lock and not errors
+              and not (Path("/usr/lib/modules") / os.uname().release).is_dir())
     return {"installed": installed, "automatic": automatic, "active": active, "phase": phase, "started": start,
             "last": last, "next": next_run, "errors": errors,
             "panel_supported": panel_supported, "panel": panel, "system_version": system_version,
-            "reboot": not (Path("/usr/lib/modules") / os.uname().release).is_dir()}
+            "pacman_lock": pacman_lock, "reboot": reboot}
 
 
 def validate_target(kind, target):
@@ -345,13 +363,15 @@ def update(kind, target, console):
                 ("Kopia Timeshift", ("/usr/bin/sudo", "/usr/bin/timeout", "300s", "/usr/bin/timeshift",
                                      "--create", "--scripted", "--tags", "D"),
                  "Nie utworzono kopii Timeshift. Nie rozpoczęto instalacji."),
-                ("Oficjalne repozytoria · pacman", ("/usr/bin/sudo", "/usr/bin/pacman", "-Syu"),
+                ("Oficjalne repozytoria · pacman", ("/usr/bin/sudo", *SHUTDOWN_INHIBIT,
+                 "--why=Trwa aktualizacja pacmana i wykonywanie hooków.", "/usr/bin/pacman", "-Syu"),
                  "Nie ukończono aktualizacji pacmana. Pominięto pozostałe etapy."),
             ])
 
         if kind == "aur" or (kind == "all" and shutil.which("paru")):
             args = ("-Sa", "--review", "--confirm", "--", target) if target else ("-Sua", "--review", "--confirm")
-            stages.append(("AUR · paru", ("/usr/bin/paru", *args), ""))
+            stages.append(("AUR · paru", (*SHUTDOWN_INHIBIT, "--why=Trwa aktualizacja AUR.",
+                                          "/usr/bin/paru", *args), ""))
         elif kind == "all":
             console.note("AUR pominięto: paru nie jest zainstalowany.")
         scopes = flatpak_scopes_for(kind)

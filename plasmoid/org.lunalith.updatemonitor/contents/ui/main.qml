@@ -72,7 +72,8 @@ PlasmoidItem {
     readonly property bool autoWidgetUpdates: plasmoid.configuration["autoWidgetUpdates"] === true
     readonly property var panelRun: systemState.panel || ({})
     readonly property bool updating: panelPending || systemUpdateBusy || !!systemState.phase
-    readonly property bool reboot: systemState.reboot === true
+    readonly property bool pacmanLock: systemState.pacman_lock === true
+    readonly property bool reboot: !updating && systemState.reboot === true
     readonly property bool automatic: systemState.automatic === true
     readonly property bool canToggle: systemState.installed === true && !statusError && !toggling
     readonly property string systemVersion: systemUpdateApplied || systemState.system_version || ""
@@ -84,7 +85,7 @@ PlasmoidItem {
     readonly property bool hasAvailableUpdates: !checkError
         && sourceKeys.some(key => sources[key]?.state === "ok" && sources[key].items.length > 0)
     readonly property bool incomplete: !!checkError || sourceKeys.some(key => sources[key]?.state === "error")
-    readonly property bool attention: incomplete || !!statusError || !!actionError || reboot
+    readonly property bool attention: incomplete || !!statusError || !!actionError || reboot || pacmanLock
                                      || last.state === "failed" || last.state === "warning"
     readonly property string phaseText: {
         switch (systemState.phase) {
@@ -94,22 +95,24 @@ PlasmoidItem {
         case "official": return i18n("Aktualizowanie oficjalnych repozytoriów")
         case "flatpak": return i18n("Aktualizowanie Flatpak")
         case "report": return i18n("Zapisywanie podsumowania")
-        case "manual": return panelPending || panelRun.state === "running"
-            ? i18n("Aktualizacja z panelu") : i18n("Ręczna aktualizacja w terminalu")
-        case "transaction": return i18n("Baza pacmana zablokowana (db.lck)")
+        case "panel": return i18n("Ręczna aktualizacja z panelu")
+        case "manual": return i18n("Ręczna aktualizacja w terminalu")
+        case "transaction": return i18n("Pacman działa poza widżetem")
         case "build": return i18n("Budowanie pakietów")
         default: return panelPending ? i18n("Uruchamianie aktualizacji…") : ""
         }
     }
 
     toolTipMainText: updating ? phaseText
+        : pacmanLock ? i18n("Blokada bazy pacmana (db.lck)")
         : checking ? i18n("Sprawdzanie aktualizacji…")
         : incomplete ? i18n("Nie udało się sprawdzić wszystkich źródeł")
         : !checked ? i18n("Aktualizacje systemu")
         : totalCount > 0 ? i18n("Dostępne aktualizacje: %1", totalCount)
         : i18n("Nie znaleziono aktualizacji")
-    toolTipSubText: reboot ? i18n("Zalecany restart: zmieniło się jądro.")
-        : automatic ? i18n("Automat: pacman i Flatpak") : i18n("Instalacja ręczna")
+    toolTipSubText: pacmanLock ? i18n("Nie wykryto pacmana. Sprawdź, czy aktualizacja nie została przerwana.")
+        : reboot ? i18n("Zmieniono jądro. Przed restartem sprawdź wynik aktualizacji.")
+        : automatic ? i18n("Harmonogram włączony: pacman i Flatpak") : i18n("Harmonogram wyłączony. Aktualizacje ręczne są dostępne.")
 
     compactRepresentation: CompactRepresentation { monitor: root }
     fullRepresentation: FullRepresentation { monitor: root }

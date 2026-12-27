@@ -144,9 +144,15 @@ Item {
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
+            visible: page.monitor.pacmanLock
+            type: Kirigami.MessageType.Warning
+            text: i18n("Baza pacmana jest zablokowana (db.lck), ale nie wykryto procesu pacman. Jeśli aktualizacja została przerwana, przed restartem sprawdź jej wynik i stan initramfs.")
+        }
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
             visible: page.monitor.reboot
             type: Kirigami.MessageType.Warning
-            text: i18n("Zalecany restart: brak modułów uruchomionego jądra.")
+            text: i18n("Brak modułów uruchomionego jądra. Zrestartuj system dopiero po potwierdzeniu, że aktualizacja, w tym budowanie initramfs, zakończyła się bez błędów.")
         }
 
         QQC2.TabBar {
@@ -233,7 +239,7 @@ Item {
                             icon.source: page.monitor.updateIcon
                             icon.color: "white"
                             text: page.category.key === "flatpak" ? i18n("Aktualizuj Flatpak") : i18n("Aktualizuj źródło")
-                            enabled: !page.monitor.updating && page.sourceData.state !== "disabled"
+                            enabled: !page.monitor.updating && (!page.monitor.pacmanLock || page.category.key === "flatpak") && page.sourceData.state !== "disabled"
                             onClicked: page.chooseUpdate(page.category.key, "")
                         }
                     }
@@ -309,7 +315,8 @@ Item {
                                         }
                                         PlasmaComponents.ToolButton {
                                             visible: page.category.key !== "official"
-                                            enabled: !page.monitor.updating && page.monitor.source(row.sourceKey).state === "ok" && !page.monitor.checkError
+                                            enabled: !page.monitor.updating && (!page.monitor.pacmanLock || page.category.key === "flatpak")
+                                                && page.monitor.source(row.sourceKey).state === "ok" && !page.monitor.checkError
                                             icon.source: page.monitor.updateIcon
                                             icon.color: "white"
                                             text: row.modelData.scope
@@ -380,7 +387,7 @@ Item {
                 }
                 PlasmaComponents.Button {
                     text: page.pendingUpdate === "all" ? i18n("Wszystko z AUR w Konsole") : i18n("Konsole")
-                    enabled: !page.monitor.updating
+                    enabled: !page.monitor.updating && !page.monitor.pacmanLock
                     onClicked: {
                         const kind = page.pendingUpdate;
                         page.pendingUpdate = "";
@@ -389,7 +396,7 @@ Item {
                 }
                 PlasmaComponents.Button {
                     text: i18n("Uruchom w panelu")
-                    enabled: !page.monitor.updating
+                    enabled: !page.monitor.updating && !page.monitor.pacmanLock
                     onClicked: {
                         const kind = page.pendingUpdate;
                         page.pendingUpdate = "";
@@ -406,7 +413,7 @@ Item {
                 id: updateAll
                 Layout.fillWidth: true
                 text: i18n("Aktualizuj wszystko")
-                enabled: !page.monitor.updating
+                enabled: !page.monitor.updating && !page.monitor.pacmanLock
                 hoverEnabled: true
                 padding: Kirigami.Units.largeSpacing
                 background: Rectangle {
@@ -464,7 +471,7 @@ Item {
                             anchors.centerIn: parent
                             font: Kirigami.Theme.smallFont
                             color: page.monitor.automatic ? page.monitor.accentText : Kirigami.Theme.textColor
-                            text: page.monitor.automatic ? i18n("Włączone") : i18n("Ręcznie")
+                            text: page.monitor.automatic ? i18n("Włączony") : i18n("Wyłączony")
                         }
                     }
                     PlasmaComponents.Button {
@@ -486,7 +493,7 @@ Item {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         font: Kirigami.Theme.smallFont
-                        text: !page.monitor.systemState.installed ? (page.monitor.automatic ? i18n("Aktywny jest stary automat. Wymagana migracja usługi.") : i18n("Automat wymaga zainstalowanej usługi systemowej.")) : page.confirmAutomatic ? i18n("Codziennie 13:00–13:45: pacman i Flatpak, bez AUR. Zaległy termin może ruszyć po włączeniu.") : page.monitor.automatic && page.monitor.systemState.next ? i18n("Następny termin: %1 • AUR zawsze ręcznie.", page.monitor.timeText(page.monitor.systemState.next)) : i18n("Opcjonalny harmonogram: pacman i Flatpak. AUR zawsze ręcznie.")
+                        text: !page.monitor.systemState.installed ? (page.monitor.automatic ? i18n("Aktywny jest stary automat. Wymagana migracja usługi.") : i18n("Automat wymaga zainstalowanej usługi systemowej.")) : page.confirmAutomatic ? i18n("Codziennie 13:00–13:45: pacman i Flatpak, bez AUR. Zaległy termin może ruszyć po włączeniu.") : page.monitor.automatic && page.monitor.systemState.next ? i18n("Następny termin: %1 • AUR zawsze ręcznie.", page.monitor.timeText(page.monitor.systemState.next)) : i18n("Harmonogram dotyczy pacmana i Flatpak. Wyłączenie nie blokuje aktualizacji ręcznych.")
                     }
                     PlasmaComponents.Button {
                         text: i18n("Kopie Timeshift")

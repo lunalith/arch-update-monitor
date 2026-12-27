@@ -95,7 +95,9 @@ timeout 300s timeshift --create --scripted --tags D \
 step official "Aktualizacja oficjalnych repozytoriów"
 pacman -Q > "$work/before"
 rc=0
-pacman -Syu --noconfirm --needed || rc=$?
+systemd-inhibit --what=shutdown --mode=block --no-ask-password \
+    --who="Aktualizacje systemu" --why="Trwa aktualizacja pacmana i wykonywanie hooków." \
+    /usr/bin/pacman -Syu --noconfirm --needed || rc=$?
 pacman -Q > "$work/after"
 official=$(changed_packages "$work/before" "$work/after")
 (( rc == 0 )) || fail "pacman -Syu zakończył się kodem $rc."
